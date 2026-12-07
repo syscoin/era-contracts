@@ -5,6 +5,14 @@ Data availability (DA) is checked by `CommitterFacet` as part of ZKsync OS batch
 operator input. The committer requires the scheme to match chain storage and calls the configured
 `IL1DAValidator` with the commitment and publication evidence.
 
+On direct Syscoin NEVM deployments, scheme 5 (`SYSCOIN_PODA`) requires a ZKsync OS chain configured
+for `FULL_PUBDATA`. The operator supplies one to 32 ordered BLAKE2s-256 blob identifiers as raw
+32-byte words. `SyscoinL1DAValidatorZKsyncOS` checks the Keccak-256 of these words against the guest
+commitment and checks each identifier against NEVM's DA membership precompile at `0x63`.
+This check establishes publication membership. Interop root finality and proof verification have
+their own settlement checks. Operators can explicitly select `--l2-da-commitment-scheme syscoin-poda`
+with `chain set-da-validator-pair` and the deployed validator address.
+
 ## Supported modes
 
 | Mode            | L1 validation                                                                                                     | Availability assumption                                        |
