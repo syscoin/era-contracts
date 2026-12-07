@@ -55,6 +55,7 @@ contract SyscoinL1DAValidatorZKsyncOSTest is Test {
             _mockAvailable(dataHash);
             operatorInput = bytes.concat(operatorInput, dataHash);
         }
+        // solhint-disable-next-line func-named-parameters
         validator.checkDA(1, 7, keccak256(operatorInput), operatorInput, 0);
     }
 
@@ -66,6 +67,7 @@ contract SyscoinL1DAValidatorZKsyncOSTest is Test {
         bytes32 expected = keccak256(abi.encode(a, b));
         bytes memory reordered = abi.encode(b, a);
         vm.expectRevert(abi.encodeWithSelector(InvalidBlobsPublished.selector, keccak256(reordered), expected));
+        // solhint-disable-next-line func-named-parameters
         validator.checkDA(1, 7, expected, reordered, 0);
     }
 
