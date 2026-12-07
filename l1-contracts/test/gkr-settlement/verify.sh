@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -ne 1 && $# -ne 4 ]]; then
+  echo "Usage: $0 AIRBENDER_CHECKOUT [CALLDATA_HEX EXPECTED_BATCH_HEX EXPECTED_RECURSION_HEX]" >&2
+  exit 2
+fi
+if [[ $# -eq 4 && ( ! -s "$2" || ! ${3#0x} =~ ^[[:xdigit:]]{64}$ || ! ${4#0x} =~ ^[[:xdigit:]]{64}$ ) ]]; then
+  echo "Supply a calldata hex file and two independent 32-byte hexadecimal words" >&2
+  exit 2
+fi
+
+script_dir=$(cd "$(dirname "$0")" && pwd)
+l1=$(cd "$script_dir/../.." && pwd)
+pinned_airbender=e4ae847b2aace4595d204a4858e2c2edaeb21c44
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+evm=verifier_evm/generated_contracts/pessimistic_conjecture/merged
+data=verifier_evm/debug_data/pessimistic_conjecture
+git -C "$1" archive "$pinned_airbender" "$evm" "$data" | tar -x -C "$scratch"
+
+receipt="$scratch/receipt"
+mkdir -p "$receipt/src/verifiers" "$receipt/src/chain-interfaces"
+cp "$l1/contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol" "$receipt/src/verifiers/"
+cp "$l1/contracts/state-transition/chain-interfaces/IVerifier.sol" "$receipt/src/chain-interfaces/"
+(
+  cd "$receipt"
+  forge build --root "$receipt" --use "${ERA_SOLC:-0.8.28}" --evm-version prague
+)
+cp "$receipt/out/ZKsyncOSGkrVerifier.sol/ZKsyncOSGkrVerifier.json" "$scratch/$data/era-receipt.json"
+cp "$script_dir/GkrSettlement.t.sol" "$scratch/$evm/test/"
+if [[ $# -eq 4 ]]; then
+  cp "$2" "$scratch/$data/single_tx_calldata.hex"
+  printf '%s%s' "${3#0x}" "${4#0x}" > "$scratch/$data/verified_mark.hex"
+fi
+(
+  cd "$scratch/$evm"
+  forge test --jobs 1 --use "${WRAP_SOLC:-0.8.38}" --match-contract GkrSettlementTest -vv
+)
