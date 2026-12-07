@@ -36,12 +36,7 @@ import {Ownable2Step} from "@openzeppelin/contracts-v4/access/Ownable2Step.sol";
 import {Call} from "contracts/governance/Common.sol";
 
 import {ETH_TOKEN_ADDRESS} from "contracts/common/Config.sol";
-import {
-    ZkChainAddresses,
-    StateTransitionDeployedAddresses,
-    CTMDeployedAddresses,
-    CoreDeployedAddresses
-} from "../utils/Types.sol";
+import {ZkChainAddresses, CoreDeployedAddresses} from "../utils/Types.sol";
 import {IRegisterZKChain, RegisterZKChainConfig} from "contracts/script-interfaces/IRegisterZKChain.sol";
 import {GetDiamondCutData} from "../utils/GetDiamondCutData.sol";
 
@@ -64,7 +59,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
 
     LegacySharedBridgeParams internal legacySharedBridgeParams;
 
-    CTMDeployedAddresses internal ctmAddresses;
+    ChainTypeManagerBase internal chainTypeManager;
     CoreDeployedAddresses internal coreAddresses;
 
     RegisterZKChainConfig internal config;
@@ -229,9 +224,8 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
     }
 
     function initializeConfigFromOnChain(address _ctmAddress) internal {
-        ChainTypeManagerBase ctm = ChainTypeManagerBase(_ctmAddress);
-        ctmAddresses = AddressIntrospector.getCTMAddresses(ctm);
-        IL1Bridgehub bridgehub = IL1Bridgehub(ctm.BRIDGE_HUB());
+        chainTypeManager = ChainTypeManagerBase(_ctmAddress);
+        IL1Bridgehub bridgehub = IL1Bridgehub(chainTypeManager.BRIDGE_HUB());
         coreAddresses = AddressIntrospector.getCoreDeployedAddresses(address(bridgehub));
     }
 
@@ -375,7 +369,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
                 bridgehub.createNewChain,
                 (
                     config.chainChainId,
-                    ctmAddresses.stateTransition.proxies.chainTypeManager,
+                    address(chainTypeManager),
                     config.baseTokenAssetId,
                     config.bridgehubCreateNewChainSalt,
                     getDeployerAddress(),
@@ -398,7 +392,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
     }
 
     function addValidators() internal {
-        ValidatorTimelock validatorTimelock = ValidatorTimelock(ctmAddresses.stateTransition.proxies.validatorTimelock);
+        ValidatorTimelock validatorTimelock = ValidatorTimelock(chainTypeManager.validatorTimelockPostV29());
         address chainAddress = IL1Bridgehub(coreAddresses.bridgehub.proxies.bridgehub).getZKChain(config.chainChainId);
 
         vm.startBroadcast(getDeployerAddress());
