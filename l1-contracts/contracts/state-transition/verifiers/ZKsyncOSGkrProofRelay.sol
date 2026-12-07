@@ -19,7 +19,8 @@ contract ZKsyncOSGkrProofRelay {
         WRAP_CODE_HASH = _receipt.WRAP_RUNTIME_HASH();
         RECURSION = _receipt.RECURSION_HASH();
         if (
-            WRAP.code.length == 0 || WRAP.codehash != WRAP_CODE_HASH ||
+            WRAP.code.length == 0 ||
+            WRAP.codehash != WRAP_CODE_HASH ||
             keccak256(abi.encode(WRAP, WRAP_CODE_HASH, RECURSION)) != _expectedVerificationKeyHash
         ) revert InvalidVerifier();
     }
