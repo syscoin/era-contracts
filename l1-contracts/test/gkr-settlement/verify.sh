@@ -20,12 +20,14 @@ data=verifier_evm/debug_data/pessimistic_conjecture
 git -C "$1" archive "$pinned_airbender" "$evm" "$data" | tar -x -C "$scratch"
 
 receipt="$scratch/receipt"
-mkdir -p "$receipt/src/verifiers" "$receipt/src/chain-interfaces"
-cp "$l1/contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol" "$receipt/src/verifiers/"
-cp "$l1/contracts/state-transition/chain-interfaces/IVerifier.sol" "$receipt/src/chain-interfaces/"
+contracts=contracts/state-transition
+mkdir -p "$receipt/$contracts/verifiers" "$receipt/$contracts/chain-interfaces"
+cp "$l1/$contracts/verifiers/ZKsyncOSGkrVerifier.sol" "$receipt/$contracts/verifiers/"
+cp "$l1/$contracts/chain-interfaces/IVerifier.sol" "$receipt/$contracts/chain-interfaces/"
 (
   cd "$receipt"
-  forge build --root "$receipt" --use "${ERA_SOLC:-0.8.28}" --evm-version prague
+  forge build --root "$receipt" --contracts contracts --use "${ERA_SOLC:-0.8.28}" \
+    --evm-version prague --optimize --optimizer-runs 9999999
 )
 cp "$receipt/out/ZKsyncOSGkrVerifier.sol/ZKsyncOSGkrVerifier.json" "$scratch/$data/era-receipt.json"
 cp "$script_dir/GkrSettlement.t.sol" "$scratch/$evm/test/"
