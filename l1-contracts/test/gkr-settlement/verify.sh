@@ -39,3 +39,11 @@ fi
   cd "$scratch/$evm"
   forge test --jobs 1 --use "${WRAP_SOLC:-0.8.38}" --match-contract GkrSettlementTest -vv
 )
+
+# SYSCOIN: The offline deployment planner consumes the bytecode built by this exact check.
+if [[ -n ${GKR_ARTIFACT_DIR:-} ]]; then
+  mkdir -- "$GKR_ARTIFACT_DIR"
+  cp "$scratch/$evm/setup.json" "$GKR_ARTIFACT_DIR/setup.json"
+  cp "$scratch/$evm/out/GkrWhirVerifier.sol/GkrWhirVerifier.json" "$GKR_ARTIFACT_DIR/wrap.json"
+  cp "$scratch/$data/era-receipt.json" "$GKR_ARTIFACT_DIR/adapter.json"
+fi
