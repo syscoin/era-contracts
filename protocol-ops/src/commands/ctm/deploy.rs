@@ -33,8 +33,12 @@ pub fn deploy(
     auth: &Wallet,
     input: &CtmDeployInput,
 ) -> anyhow::Result<DeployCTMOutput> {
-    let l1_network = L1Network::from_l1_rpc(&runner.rpc_url)?;
-    ensure_testnet_verifier_allowed(l1_network, input.with_testnet_verifier)?;
+    let chain_id = crate::common::ethereum::query_chain_id_sync(&runner.rpc_url)?;
+    let zk_token_asset_id = resolve_token_asset_id(
+        chain_id,
+        input.with_testnet_verifier,
+        input.zk_token_asset_id,
+    )?;
     let mut initial_deployment_config = InitialDeploymentConfig::default();
 
     // CREATE2 factory address isn't configurable: the Solidity script
@@ -43,10 +47,6 @@ pub fn deploy(
     if let Some(salt) = input.create2_factory_salt {
         initial_deployment_config.create2_factory_salt = salt;
     }
-    let zk_token_asset_id = input
-        .zk_token_asset_id
-        .map(Ok)
-        .unwrap_or_else(|| l1_network.zk_token_asset_id())?;
 
     let deploy_config = DeployCTMConfig::new(
         input.owner,
@@ -84,6 +84,22 @@ pub fn deploy(
     DeployCTMOutput::read(output_path)
 }
 
+fn resolve_token_asset_id(
+    chain_id: u64,
+    with_testnet_verifier: bool,
+    configured: Option<B256>,
+) -> anyhow::Result<B256> {
+    // A real verifier and an explicit token require no network-specific defaults.
+    if let (false, Some(asset_id)) = (with_testnet_verifier, configured) {
+        return Ok(asset_id);
+    }
+    let network = L1Network::from_chain_id(chain_id)?;
+    ensure_testnet_verifier_allowed(network, with_testnet_verifier)?;
+    configured
+        .map(Ok)
+        .unwrap_or_else(|| network.zk_token_asset_id())
+}
+
 fn ensure_testnet_verifier_allowed(
     l1_network: L1Network,
     with_testnet_verifier: bool,
@@ -102,6 +118,24 @@ fn ensure_testnet_verifier_allowed(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_l1_requires_explicit_asset_and_real_verifier() {
+        let asset = B256::from([7; 32]);
+        for chain_id in [57, 5700, 31338] {
+            assert_eq!(
+                resolve_token_asset_id(chain_id, false, Some(asset)).unwrap(),
+                asset
+            );
+            assert!(resolve_token_asset_id(chain_id, false, None).is_err());
+            assert!(resolve_token_asset_id(chain_id, true, Some(asset)).is_err());
+        }
+        assert!(resolve_token_asset_id(1, true, Some(asset)).is_err());
+        assert_eq!(
+            resolve_token_asset_id(31337, false, None).unwrap(),
+            L1Network::Localhost.zk_token_asset_id().unwrap()
+        );
+    }
 
     #[test]
     fn rejects_testnet_verifier_on_mainnet() {
