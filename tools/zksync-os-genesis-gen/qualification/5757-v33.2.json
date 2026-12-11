@@ -14,7 +14,7 @@
   "guest_text_sha256": "870e51dcf252eaca3cc9c6e020c599c0356b0de60145785c8b4c658e176a3c8a",
   "guest_elf_sha256": "2427b7a4d268efff84d11f7a0d7e4d9ec6d4b6c02271519e6f163f324e678a20",
   "guest_manifest_sha256": "3d3cc424d2843df332022c724b141f8747123688e7b1d31bcfedde459ac4659f",
-  "airbender": "b5edeb75f9e59e6c78987b9c0e17db7c25ec88c6",
+  "airbender": "cb800aba5f690151886f2fe558344456a3cade00",
   "recursive_verifier_tree": "73ded6616ad6ad13247bd74d7366eaee80314bf9",
   "soundness_mode": "pessimistic-conjecture",
   "unrolled_prefix": 0,
