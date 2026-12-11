@@ -21,8 +21,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 blake2 = "0.10.6"
 # SYSCOIN: Keep genesis derivation on the public 5757 runtime source.
-zk_os_api = { package = "zksync_os_api", git = "https://github.com/syscoin/zksync-os", rev = "c940df22599a854d5e16423ad24df09d8415f91d" }
-zk_os_basic_system = { package = "basic_system", git = "https://github.com/syscoin/zksync-os", rev = "c940df22599a854d5e16423ad24df09d8415f91d" }
+zk_os_api = { package = "zksync_os_api", git = "https://github.com/syscoin/zksync-os", rev = "854bebf631a37da7fd30811ce3b2b84bc8043423" }
+zk_os_basic_system = { package = "basic_system", git = "https://github.com/syscoin/zksync-os", rev = "854bebf631a37da7fd30811ce3b2b84bc8043423" }
 
 anyhow = "1"
 hex = "0.4"

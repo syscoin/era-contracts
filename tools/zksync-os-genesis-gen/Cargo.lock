@@ -22,8 +22,8 @@ dependencies = [
 
 [[package]]
 name = "airbender-crypto"
-version = "0.2.4"
-source = "git+https://github.com/syscoin/airbender-platform?rev=aedd616f8dd49d448099271c284e9df21d489e49#aedd616f8dd49d448099271c284e9df21d489e49"
+version = "0.3.0"
+source = "git+https://github.com/syscoin/airbender-platform?rev=1be25cd5a93ed40cba7669eba996b39688d64397#1be25cd5a93ed40cba7669eba996b39688d64397"
 dependencies = [
  "ark-bls12-381",
  "ark-bn254",
@@ -1668,7 +1668,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 [[package]]
 name = "basic_bootloader"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "arrayvec",
@@ -1687,7 +1687,7 @@ dependencies = [
 [[package]]
 name = "basic_system"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "arrayvec",
@@ -1790,8 +1790,9 @@ dependencies = [
 [[package]]
 name = "blake2s_u32"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
 dependencies = [
+ "common_constants",
  "unroll",
 ]
 
@@ -1913,7 +1914,7 @@ dependencies = [
 [[package]]
 name = "callable_oracles"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "basic_bootloader",
@@ -1959,7 +1960,7 @@ dependencies = [
 [[package]]
 name = "cc-traits"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 
 [[package]]
 name = "cfg-if"
@@ -2061,9 +2062,10 @@ dependencies = [
 [[package]]
 name = "common_constants"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
 dependencies = [
  "seq-macro",
+ "serde",
 ]
 
 [[package]]
@@ -2286,16 +2288,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "cs"
-version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
-dependencies = [
- "common_constants",
- "field",
- "serde",
-]
-
-[[package]]
 name = "ctutils"
 version = "0.4.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2308,7 +2300,7 @@ dependencies = [
 [[package]]
 name = "cycle_marker"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 
 [[package]]
 name = "darling"
@@ -2362,7 +2354,7 @@ dependencies = [
 [[package]]
 name = "delegated_u256"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "ruint",
  "serde",
@@ -2490,9 +2482,9 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "dynasm"
-version = "4.0.2"
+version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d36219658beb39702975c707dee7895943ca281ca46eebbc5ea395171b9c182b"
+checksum = "df4bf11ba8aecc00489b7ec4e8963cd3860651c3ea2a114394f8ba7e92a0e94a"
 dependencies = [
  "bitflags 2.13.1",
  "byteorder",
@@ -2505,9 +2497,9 @@ dependencies = [
 
 [[package]]
 name = "dynasmrt"
-version = "4.0.2"
+version = "5.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bc32ed2a02b82bc43a7631dd624e8c5731a8377e40a468da28e62fc2e028952"
+checksum = "b38e5331d851567729d892ed28d898d22f49a96940b29e23b5c3e681bd30ffb3"
 dependencies = [
  "byteorder",
  "dynasm",
@@ -2634,7 +2626,7 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 [[package]]
 name = "evm_interpreter"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "arrayvec",
@@ -2698,10 +2690,10 @@ dependencies = [
 [[package]]
 name = "field"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
 dependencies = [
+ "common_constants",
  "rand 0.9.5",
- "seq-macro",
  "serde",
 ]
 
@@ -2767,7 +2759,7 @@ dependencies = [
 [[package]]
 name = "forward_system"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "alloy",
@@ -3826,7 +3818,7 @@ dependencies = [
 [[package]]
 name = "modexp"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 
 [[package]]
 name = "nix"
@@ -3922,6 +3914,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "object"
+version = "0.37.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3936,7 +3937,7 @@ checksum = "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe"
 [[package]]
 name = "oracle_provider"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "riscv_transpiler",
  "zk_ee",
@@ -4742,24 +4743,28 @@ dependencies = [
 ]
 
 [[package]]
-name = "riscv-decode"
-version = "0.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "68b59d645e392e041ad18f5e529ed13242d8405c66bb192f59703ea2137017d0"
+name = "riscv_common"
+version = "0.1.0"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
+dependencies = [
+ "common_constants",
+ "seq-macro",
+]
 
 [[package]]
 name = "riscv_transpiler"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
 dependencies = [
  "blake2s_u32",
  "capstone",
  "common_constants",
- "cs",
  "dynasmrt",
  "field",
  "keccak 0.1.6",
- "riscv-decode",
+ "object",
+ "rand 0.9.5",
+ "riscv_common",
  "ruint",
  "seq-macro",
  "serde",
@@ -5397,7 +5402,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "storage_models"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "zk_ee",
 ]
@@ -5524,7 +5529,7 @@ dependencies = [
 [[package]]
 name = "system_hooks"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "arrayvec",
  "cycle_marker",
@@ -5922,7 +5927,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 [[package]]
 name = "u256"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "delegated_u256",
  "ruint",
@@ -6419,7 +6424,7 @@ dependencies = [
 [[package]]
 name = "worker"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-airbender?rev=4f9464a3252e11c8c7f5cb4e355fff59117492b3#4f9464a3252e11c8c7f5cb4e355fff59117492b3"
+source = "git+https://github.com/matter-labs/zksync-airbender?tag=v0.7.0-rc.1#b18faac88d4e50c3badb10bd98eab1dc9d50f3a7"
 dependencies = [
  "num_cpus",
  "rayon",
@@ -6566,7 +6571,7 @@ dependencies = [
 [[package]]
 name = "zk_ee"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "arrayvec",
@@ -6599,7 +6604,7 @@ dependencies = [
 [[package]]
 name = "zksync_os_api"
 version = "0.1.0"
-source = "git+https://github.com/syscoin/zksync-os?rev=c940df22599a854d5e16423ad24df09d8415f91d#c940df22599a854d5e16423ad24df09d8415f91d"
+source = "git+https://github.com/syscoin/zksync-os?rev=854bebf631a37da7fd30811ce3b2b84bc8043423#854bebf631a37da7fd30811ce3b2b84bc8043423"
 dependencies = [
  "airbender-crypto",
  "alloy",

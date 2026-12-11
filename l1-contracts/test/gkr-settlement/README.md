@@ -32,3 +32,5 @@ batch hash obtained from the settlement contract's inputs, and the expected
 recursion hash. The public control and candidate both exercise the genuine
 proof, a different batch hash, a different recursion hash and a modified proof
 in a private EVM. The script does not broadcast transactions.
+
+For the [RC1 development profile](../../../tools/zksync-os-genesis-gen/qualification/README.md), set `GKR_RC1_DIR` and provide all three proof arguments. The default public fixture cannot qualify that profile.

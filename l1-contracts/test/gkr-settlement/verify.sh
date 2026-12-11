@@ -13,11 +13,25 @@ fi
 script_dir=$(cd "$(dirname "$0")" && pwd)
 l1=$(cd "$script_dir/../.." && pwd)
 pinned_airbender=e4ae847b2aace4595d204a4858e2c2edaeb21c44
+if [[ -n ${GKR_RC1_DIR:-} ]]; then
+  [[ $# -eq 4 ]] || { echo "RC1 requires proof, statement and recursion inputs" >&2; exit 2; }
+  pins="$l1/../tools/zksync-os-genesis-gen/qualification/5757-v33.2.json"
+  pinned_airbender=$(jq -er '.split_verifier_source' "$pins")
+  (
+    cd "$GKR_RC1_DIR"
+    jq -er '[.split_setup_sha256 + "  setup.json", .split_verifier_sol_sha256 + "  src/GkrWhirVerifier.sol"][]' "$pins" | shasum -a 256 -c -
+  )
+fi
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
 evm=verifier_evm/generated_contracts/pessimistic_conjecture/merged
 data=verifier_evm/debug_data/pessimistic_conjecture
 git -C "$1" archive "$pinned_airbender" "$evm" "$data" | tar -x -C "$scratch"
+
+if [[ -n ${GKR_RC1_DIR:-} ]]; then
+  cp "$GKR_RC1_DIR/setup.json" "$scratch/$evm/"
+  cp "$GKR_RC1_DIR/src/GkrWhirVerifier.sol" "$scratch/$evm/src/"
+fi
 
 receipt="$scratch/receipt"
 contracts=contracts/state-transition
