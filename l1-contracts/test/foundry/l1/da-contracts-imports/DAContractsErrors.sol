@@ -54,3 +54,8 @@ error BlobNotPublished();
 
 // 0x8b003a9d
 error InvalidBlobsPublished(bytes32 publishedHash, bytes32 expectedHash);
+
+// 0x7829908e
+error BitcoinDAPrecompileCallFailed();
+// 0xa6ecadc1
+error BitcoinDAVerificationFailed();

@@ -11,11 +11,14 @@ import {L2DACommitmentScheme} from "contracts/common/Config.sol";
 import {MismatchL2DACommitmentScheme} from "contracts/state-transition/L1StateTransitionErrors.sol";
 import {ValidiumL1DAValidator} from "contracts/state-transition/data-availability/ValidiumL1DAValidator.sol";
 import {
+    BitcoinDAVerificationFailed,
     InvalidPubdataHash,
     InvalidBlobsPublished,
     BlobNotPublished
 } from "../../../da-contracts-imports/DAContractsErrors.sol";
+import {SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS} from "../../../da-contracts-imports/SyscoinDAUtils.sol";
 import {BlobsL1DAValidatorZKsyncOS} from "../../../da-contracts-imports/BlobsL1DAValidatorZKsyncOS.sol";
+import {ContractsBytecodesLib} from "deploy-scripts/utils/bytecode/ContractsBytecodesLib.sol";
 
 contract CommittingTest is ExecutorTest {
     function isZKsyncOS() internal pure override returns (bool) {
@@ -23,6 +26,39 @@ contract CommittingTest is ExecutorTest {
     }
 
     function setUp() public {}
+
+    function test_syscoinPoDACommitRequiresPublishedReference() public {
+        address daValidator = Utils.deployViaCreate(
+            ContractsBytecodesLib.getCreationCodeEVM("SyscoinL1DAValidatorZKsyncOS")
+        );
+        vm.prank(address(owner));
+        admin.setDAValidatorPair(daValidator, L2DACommitmentScheme.SYSCOIN_PODA);
+
+        // Shared guest commitment vector for synthetic pubdata 0x0300deadbeef.
+        bytes memory operatorInput = hex"07dcb4c3594527dbfd15fac5f6e1c2d5b1d89a306ba0cd11416692dc2358a200";
+        CommitBatchInfoZKsyncOS[] memory batches = new CommitBatchInfoZKsyncOS[](1);
+        batches[0] = newCommitBatchInfoZKsyncOS;
+        batches[0].operatorDAInput = operatorInput;
+        batches[0].daCommitment = 0x3097774689eb3efba66805c9d9e5ae1b21b98d662434c126da0bd2d5d5bf2d4b;
+        batches[0].daCommitmentScheme = L2DACommitmentScheme.SYSCOIN_PODA;
+        (uint256 from, uint256 to, bytes memory data) = Utils.encodeCommitBatchesDataZKsyncOS(
+            genesisStoredBatchInfo,
+            batches
+        );
+        uint256 beforeCommit = getters.getTotalBlocksCommitted();
+
+        // Foundry has no Syscoin chain index. Only the precompile response is simulated.
+        vm.mockCall(SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS, operatorInput, bytes(""));
+        vm.prank(validator);
+        vm.expectRevert(BitcoinDAVerificationFailed.selector);
+        committer.commitBatchesSharedBridge(address(0), from, to, data);
+        assertEq(getters.getTotalBlocksCommitted(), beforeCommit);
+
+        vm.mockCall(SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS, operatorInput, operatorInput);
+        vm.prank(validator);
+        committer.commitBatchesSharedBridge(address(0), from, to, data);
+        assertEq(getters.getTotalBlocksCommitted(), beforeCommit + 1);
+    }
 
     function test_SuccessfullyCommitBatchWithCalldata() public {
         // Calldata DA

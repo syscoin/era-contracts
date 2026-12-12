@@ -179,12 +179,14 @@ address constant SERVICE_CALL_PSEUDO_CALLER = 0xFFfFfFffFFfffFFfFFfFFFFFffFFFfff
 /// @param PUBDATA_KECCAK256 Keccak of stateDiffHash and keccak(pubdata). Can be used by custom DA solutions.
 /// @param BLOBS_AND_PUBDATA_KECCAK256 This commitment includes EIP-4844 blobs data. Used by default RollupL1DAValidator.
 /// @param BLOBS_ZKSYNC_OS Keccak of blob versioned hashes filled with pubdata. This commitment scheme is used only for ZKsyncOS.
+/// @param SYSCOIN_PODA Keccak of ordered BLAKE2s-256 identifiers for full pubdata published on Syscoin.
 enum L2DACommitmentScheme {
     NONE,
     EMPTY_NO_DA,
     PUBDATA_KECCAK256,
     BLOBS_AND_PUBDATA_KECCAK256,
-    BLOBS_ZKSYNC_OS
+    BLOBS_ZKSYNC_OS,
+    SYSCOIN_PODA
 }
 
 /// @dev Data availability mode: which part of the pubdata the batch commits to. Orthogonal to

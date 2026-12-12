@@ -106,6 +106,8 @@ pub enum L2DACommitmentScheme {
     BlobsAndPubdataKeccak256 = 3,
     #[value(name = "blobs-zksync-os", alias = "blobs-z-k-sync-os")]
     BlobsZKSyncOS = 4,
+    #[value(name = "syscoin-poda")]
+    SyscoinPoDA = 5,
 }
 
 impl L2DACommitmentScheme {
@@ -168,6 +170,7 @@ impl TryFrom<u8> for L2DACommitmentScheme {
             2 => Ok(L2DACommitmentScheme::PubdataKeccak256),
             3 => Ok(L2DACommitmentScheme::BlobsAndPubdataKeccak256),
             4 => Ok(L2DACommitmentScheme::BlobsZKSyncOS),
+            5 => Ok(L2DACommitmentScheme::SyscoinPoDA),
             _ => Err("Invalid L2DACommitmentScheme value"),
         }
     }
@@ -183,8 +186,9 @@ impl FromStr for L2DACommitmentScheme {
             "PubdataKeccak256" => Ok(Self::PubdataKeccak256),
             "BlobsAndPubdataKeccak256" => Ok(Self::BlobsAndPubdataKeccak256),
             "BlobsZKSyncOS" => Ok(Self::BlobsZKSyncOS),
+            "SyscoinPoDA" => Ok(Self::SyscoinPoDA),
             _ => Err(
-                "Incorrect L2 DA commitment scheme; expected one of `None`, `EmptyNoDA`, `PubdataKeccak256`, `BlobsAndPubdataKeccak256`, `BlobsZKSyncOS`",
+                "Incorrect L2 DA commitment scheme; expected one of `None`, `EmptyNoDA`, `PubdataKeccak256`, `BlobsAndPubdataKeccak256`, `BlobsZKSyncOS`, `SyscoinPoDA`",
             ),
         }
     }
@@ -193,6 +197,18 @@ impl FromStr for L2DACommitmentScheme {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn syscoin_poda_scheme_round_trips() {
+        let scheme = L2DACommitmentScheme::SyscoinPoDA;
+        assert_eq!(L2DACommitmentScheme::try_from(5), Ok(scheme));
+        assert_eq!(scheme as u8, 5);
+        assert_eq!(scheme.to_string().parse(), Ok(scheme));
+        assert_eq!(
+            <L2DACommitmentScheme as ValueEnum>::from_str("syscoin-poda", false).unwrap(),
+            scheme
+        );
+    }
 
     /// What a chain is (`DAValidatorType`) fixes how much pubdata it commits; how that pubdata is
     /// delivered is the other axis, and every kind defaults to blobs on ZKsync OS.

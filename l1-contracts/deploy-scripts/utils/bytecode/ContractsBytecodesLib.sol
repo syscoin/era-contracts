@@ -42,9 +42,10 @@ library ContractsBytecodesLib {
     }
 
     function getCreationCodeEVM(string memory contractIdentifier) internal view returns (bytes memory) {
-        string[5] memory DA_CONTRACT_IDENTIFIERS = [
+        string[6] memory DA_CONTRACT_IDENTIFIERS = [
             "RollupL1DAValidator",
             "BlobsL1DAValidatorZKsyncOS",
+            "SyscoinL1DAValidatorZKsyncOS",
             "AvailL1DAValidator",
             "DummyAvailBridge",
             "EIP7702Checker"

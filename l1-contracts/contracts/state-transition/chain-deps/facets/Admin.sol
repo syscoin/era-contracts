@@ -378,11 +378,19 @@ contract AdminFacet is ZKChainBase, IAdmin {
             revert InvalidL2DACommitmentScheme(_l2DACommitmentScheme);
         }
 
-        // `BLOBS_ZKSYNC_OS` is only supported on ZKsync OS, where the STF interprets the scheme. It has
-        // no commitment implementation on the Era VM (`L2DAValidator.makeDACommitment` reverts for it),
-        // so reject it here to avoid configuring an unusable DA pair.
-        if (_l2DACommitmentScheme == L2DACommitmentScheme.BLOBS_ZKSYNC_OS && !s.zksyncOS) {
+        // Both blob schemes require a ZKsync OS guest that implements their commitment.
+        if (
+            !s.zksyncOS &&
+            (_l2DACommitmentScheme == L2DACommitmentScheme.BLOBS_ZKSYNC_OS ||
+                _l2DACommitmentScheme == L2DACommitmentScheme.SYSCOIN_PODA)
+        ) {
             revert NotZKsyncOS();
+        }
+        if (_l2DACommitmentScheme == L2DACommitmentScheme.SYSCOIN_PODA) {
+            _onlyL1();
+            if (s.pubdataContent != PubdataContent.FULL_PUBDATA) {
+                revert InvalidL2DACommitmentScheme(_l2DACommitmentScheme);
+            }
         }
 
         if (s.isPermanentRollup && !ROLLUP_DA_MANAGER.isPairAllowed(_l1DAValidator, _l2DACommitmentScheme)) {
@@ -398,6 +406,12 @@ contract AdminFacet is ZKChainBase, IAdmin {
         // can never be relaxed to `LOGS_ONLY`), mirroring how the permanent-rollup flag itself is one-way.
         if (s.isPermanentRollup) {
             revert PubdataContentLockedForPermanentRollup();
+        }
+        if (
+            s.l2DACommitmentScheme == L2DACommitmentScheme.SYSCOIN_PODA &&
+            _pubdataContent != PubdataContent.FULL_PUBDATA
+        ) {
+            revert InvalidL2DACommitmentScheme(s.l2DACommitmentScheme);
         }
         _enforceNoUnverifiedBatchesForChainConfigUpdate();
         emit NewPubdataContent(s.pubdataContent, _pubdataContent);
