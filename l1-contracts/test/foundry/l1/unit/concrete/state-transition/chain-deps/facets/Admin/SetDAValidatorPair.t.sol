@@ -28,10 +28,18 @@ contract SetDAValidatorPair is AdminTest {
         L2DACommitmentScheme scheme = L2DACommitmentScheme.SYSCOIN_PODA;
         bytes memory invalidScheme = abi.encodeWithSelector(InvalidL2DACommitmentScheme.selector, scheme);
         vm.startPrank(admin);
+        vm.expectEmit(address(adminFacet));
+        emit IAdmin.NewPubdataContent(PubdataContent.FULL_PUBDATA, PubdataContent.LOGS_ONLY);
         adminFacet.setPubdataContent(PubdataContent.LOGS_ONLY);
         vm.expectRevert(invalidScheme);
         adminFacet.setDAValidatorPair(address(1), scheme);
+        vm.expectEmit(address(adminFacet));
+        emit IAdmin.NewPubdataContent(PubdataContent.LOGS_ONLY, PubdataContent.FULL_PUBDATA);
         adminFacet.setPubdataContent(PubdataContent.FULL_PUBDATA);
+        vm.expectEmit(address(adminFacet));
+        emit IAdmin.NewL1DAValidator(address(0), address(1));
+        vm.expectEmit(address(adminFacet));
+        emit IAdmin.NewL2DACommitmentScheme(L2DACommitmentScheme.NONE, scheme);
         adminFacet.setDAValidatorPair(address(1), scheme);
         vm.expectRevert(invalidScheme);
         adminFacet.setPubdataContent(PubdataContent.LOGS_ONLY);
