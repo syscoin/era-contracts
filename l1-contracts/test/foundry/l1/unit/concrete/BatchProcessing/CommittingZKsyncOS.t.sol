@@ -16,6 +16,7 @@ import {
     InvalidBlobsPublished,
     BlobNotPublished
 } from "../../../da-contracts-imports/DAContractsErrors.sol";
+import {SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS} from "../../../da-contracts-imports/SyscoinDAUtils.sol";
 import {BlobsL1DAValidatorZKsyncOS} from "../../../da-contracts-imports/BlobsL1DAValidatorZKsyncOS.sol";
 import {ContractsBytecodesLib} from "deploy-scripts/utils/bytecode/ContractsBytecodesLib.sol";
 
@@ -46,15 +47,14 @@ contract CommittingTest is ExecutorTest {
         );
         uint256 beforeCommit = getters.getTotalBlocksCommitted();
 
-        // Foundry has no Syscoin chain index. Only the 0x63 response is simulated.
-        address daIndex = address(0x63);
-        vm.mockCall(daIndex, operatorInput, bytes(""));
+        // Foundry has no Syscoin chain index. Only the precompile response is simulated.
+        vm.mockCall(SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS, operatorInput, bytes(""));
         vm.prank(validator);
         vm.expectRevert(BitcoinDAVerificationFailed.selector);
         committer.commitBatchesSharedBridge(address(0), from, to, data);
         assertEq(getters.getTotalBlocksCommitted(), beforeCommit);
 
-        vm.mockCall(daIndex, operatorInput, operatorInput);
+        vm.mockCall(SYSCOIN_BITCOIN_DA_PRECOMPILE_ADDRESS, operatorInput, operatorInput);
         vm.prank(validator);
         committer.commitBatchesSharedBridge(address(0), from, to, data);
         assertEq(getters.getTotalBlocksCommitted(), beforeCommit + 1);
