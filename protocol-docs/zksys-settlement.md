@@ -24,3 +24,15 @@ creation code, including compiler metadata. Even source comments can change that
 
 See the [qualification harness](../l1-contracts/test/gkr-settlement/README.md)
 for the complete proof test.
+
+## Private proof relay
+
+On the private NEVM chain, the execution client authenticates the signed publication
+witness against the previous paired Core block before EVM execution. The precompile
+returns the proof wire for this transaction and digest. The relay checks that the
+height and witness are present. Running it on an ordinary EVM would omit the client's
+publication checks, so the constructor restricts it to the private network.
+
+The relay forwards the wire to the pinned verifier and requires the expected batch
+and recursion hash in its reply. A mismatch reverts the entire call, including the
+receipt write and event. Publication alone cannot create a receipt.
