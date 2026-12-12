@@ -45,3 +45,10 @@ go run "$QUAL/plan.go" -profile "$QUAL/5757-v33.2.json" -genesis /tmp/genesis-57
 ## Inputs required before registration
 
 The final three addresses, runtime hashes and adapter verification key hash depend on the approved deployer and its reserved nonces. The pinned recursion is derived before these inputs are chosen. Registering on NEVM additionally requires the approved ecosystem contracts or deployment plan (Bridgehub, CTM, ValidatorTimelock), governor, upgrade authority and delay, per-edge operators, base-token routing and fee settings, and the corresponding diamond initialization. The registered event, factory preimages, on-chain batch-zero hash, and contract runtimes must be checked at an authenticated native-finalized block. That event supplies the real GenesisUpgrade for the first proof. A 5757 Ethereum-reference signing fixture or a private chain registration produces a different first-batch statement.
+
+## Regression tests
+
+With the same build outputs and absolute paths, run
+`"$QUAL/test.sh" "$SYSGETH" "$GUEST" "$TRUSTED" "$ARTIFACTS"`.
+This checks genesis output safety and its pinned digest, rejects mismatched inputs,
+and compares two offline plans with consecutive starting nonces.
