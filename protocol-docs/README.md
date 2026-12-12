@@ -11,7 +11,7 @@ restating them (see the "Documentation and Comments" section of `AGENTS.md`).
 | [bridging.md](./bridging.md)               | Asset router, native token vault, L2 asset tracker, L1 nullifier, base-token handling, failed-transfer recovery, legacy compatibility                                                                                                              |
 | [message-root.md](./message-root.md)       | Message-root aggregation, chain batch root tree, batch-leaf timestamps, the Indexed Merkle Tree, interop-root import double-check, proof paths                                                                                                     |
 | [chain-lifecycle.md](./chain-lifecycle.md) | Chain creation and genesis seeding, interop registration gating, the current chain-migrations ban, ZKsync OS genesis force deployments                                                                                                             |
-| [zksys-settlement.md](./zksys-settlement.md) | Direct zkSYS batch receipts and deployment binding |
+| [zkSYS settlement](./zksys-settlement.md)  | Direct zkSYS batch receipts and deployment binding                                                                                                                                                                                                 |
 
 Start with [the system architecture](./system/README.md) when reading the protocol as a
 whole. The other top-level documents are the normative descriptions of individual flows and are
