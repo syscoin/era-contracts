@@ -4,17 +4,16 @@ pragma solidity =0.8.38;
 import {MergedBase} from "./MergedBase.sol";
 
 interface IReceiptVerifier {
-    function verify(uint256[] calldata publicInputs, uint256[] calldata proof) external view returns (bool);
+    function verify(uint256[] calldata _publicInputs, uint256[] calldata _proof) external view returns (bool);
 }
 
 interface ICreateNonce {
-    function getNonce(address account) external view returns (uint64);
-    function computeCreateAddress(address deployer, uint256 nonce) external pure returns (address);
+    function getNonce(address _account) external view returns (uint64);
+    function computeCreateAddress(address _deployer, uint256 _nonce) external pure returns (address);
 }
 
 /// Runs inside the pinned upstream Forge project to exercise the generated verifier and the Era artifact together.
 contract GkrSettlementTest is MergedBase {
-    ICreateNonce constant nonces = ICreateNonce(address(vm));
     bytes proof;
     bytes32 statement;
     bytes32 recursion;
@@ -25,24 +24,25 @@ contract GkrSettlementTest is MergedBase {
         (statement, recursion) = abi.decode(_hex(string.concat(DATA, "verified_mark.hex")), (bytes32, bytes32));
     }
 
-    function deployPair(bytes32 expectedRecursion) internal returns (IReceiptVerifier receipt, address wrap) {
+    function deployPair(bytes32 _expectedRecursion) internal returns (IReceiptVerifier receipt, address wrap) {
         // The wrap constructor binds the registry address. Deploy the registry immediately after it.
+        ICreateNonce nonces = ICreateNonce(address(vm));
         address predicted = nonces.computeCreateAddress(address(this), uint256(nonces.getNonce(address(this))) + 1);
         (wrap, , ) = _deployVerifier(VERIFIER_ARTIFACT, predicted, setupAddress, programValues);
         string memory artifact = vm.readFile(string.concat(DATA, "era-receipt.json"));
         bytes memory init = abi.encodePacked(
             vm.parseJsonBytes(artifact, ".bytecode.object"),
-            abi.encode(wrap, wrap.codehash, expectedRecursion)
+            abi.encode(wrap, wrap.codehash, _expectedRecursion)
         );
         (address deployed, ) = _create(init);
         require(deployed == predicted, "registry and wrap disagree");
         receipt = IReceiptVerifier(deployed);
     }
 
-    function accepts(IReceiptVerifier receipt, bytes32 batch) internal view returns (bool) {
+    function accepts(IReceiptVerifier _receipt, bytes32 _batch) internal view returns (bool) {
         uint256[] memory inputs = new uint256[](1);
-        inputs[0] = uint256(batch);
-        return receipt.verify(inputs, new uint256[](0));
+        inputs[0] = uint256(_batch);
+        return _receipt.verify(inputs, new uint256[](0));
     }
 
     function test_fullProofQualifiesOnlyTheExpectedBatch() external {

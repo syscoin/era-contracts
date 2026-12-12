@@ -2,8 +2,10 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
+import {BATCH, RECURSION} from "./GkrTestConstants.sol";
 import {ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
 
+// Isolate receipt handling and caller checks. Full proof verification runs in test/gkr-settlement.
 contract GkrCallbackSource {
     function report(ZKsyncOSGkrVerifier _registry, bytes32 _publicInput, bytes32 _auxInput) external {
         _registry.markVerified(_publicInput, _auxInput);
@@ -11,8 +13,6 @@ contract GkrCallbackSource {
 }
 
 contract ZKsyncOSGkrVerifierTest is Test {
-    bytes32 internal constant RECURSION = keccak256("release recursion");
-    bytes32 internal constant BATCH = keccak256("stored batch");
     GkrCallbackSource internal source;
     ZKsyncOSGkrVerifier internal verifier;
 
@@ -29,7 +29,12 @@ contract ZKsyncOSGkrVerifierTest is Test {
     function test_settlementRequiresAnAuthenticatedExactBatch() public {
         uint256[] memory emptyProof = new uint256[](0);
         assertFalse(verifier.verify(inputs(BATCH), emptyProof));
+        vm.expectEmit(address(verifier));
+        emit ZKsyncOSGkrVerifier.BatchProofVerified(BATCH);
         source.report(verifier, BATCH, RECURSION);
+        vm.recordLogs();
+        source.report(verifier, BATCH, RECURSION);
+        assertEq(vm.getRecordedLogs().length, 0);
         assertTrue(verifier.verify(inputs(BATCH), emptyProof));
         assertFalse(verifier.verify(inputs(BATCH ^ bytes32(uint256(1))), emptyProof));
         assertFalse(verifier.verify(new uint256[](0), emptyProof));

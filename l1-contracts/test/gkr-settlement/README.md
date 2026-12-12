@@ -1,22 +1,7 @@
 # Direct GKR/WHIR settlement qualification
 
-`ZKsyncOSGkrVerifier` adapts the generated pessimistic GKR/WHIR verifier to
-Executor's existing `IVerifier` interface. Submit the full wire proof to the
-generated verifier. Its authenticated callback records the batch hash. Then
-submit exactly one batch to Executor with an empty proof word array. Executor
-computes the 32-byte public input from its stored batches and chain configuration.
-The adapter requires an exact match, including the low 32 bits.
-
-The adapter binds a deployed verifier address, its runtime code hash and a fixed
-recursion hash. Reproduce the wrap creation bytecode, setup contract code, setup
-runtime hash, final PC and constructor arguments before authorizing a deployment.
-The generated verifier takes the predicted adapter address as its registry. A
-deployer can use two consecutive CREATE nonces to deploy the verifier followed
-by its adapter. Reproduce the expected verifier runtime **including immutables**
-independently before passing its hash to the adapter. Derive the recursion hash
-from the release guest and the approved schedule. A new guest or verifier uses
-a new adapter. The stored receipt attests proof verification. Batch data
-availability remains a separate condition enforced by the DA validator.
+See [direct zkSYS settlement](../../../protocol-docs/zksys-settlement.md) for receipt semantics,
+deployment inputs and the separate data availability check.
 
 Run the public upstream control from this repository with
 `l1-contracts/test/gkr-settlement/verify.sh /path/to/zksync-airbender`.
