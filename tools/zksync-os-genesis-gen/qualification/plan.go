@@ -24,6 +24,19 @@ import (
 	"github.com/ethereum/go-ethereum/params"
 )
 
+// Keep the release constants with the single-file go run entry point.
+const (
+	settlementChainID = 57
+	edgeChainID       = 5757
+	libertyBlock      = 975316
+	nevmGenesis       = "0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"
+	setupSHA256       = "179cd4aab647274f0a14c5d882e102d01e9256223a386b114fd606bbe3ec14ef"
+	wrapSHA256        = "3171c6691588563da0a565fae74a0a5a9691addf1eeb7bb2b21627be6f3b2da9"
+	adapterSHA256     = "066e420072b34ba5274122983c18ecb41b871ca7f003f9d65631d30515b76ffe"
+	terminalLevel     = 9
+	terminalFinalPC   = 261596
+)
+
 type releasePins struct {
 	Schema        string      `json:"schema"`
 	L2            uint64      `json:"edge_chain_id"`
@@ -101,7 +114,7 @@ func main() {
 	origin := common.HexToAddress(*deployer)
 	var pins releasePins
 	parse(read(*profile), &pins)
-	verify(pins.Schema == "syscoin-direct-gkr-genesis-v1" && pins.L1 == 57 && pins.L2 == 5757 && pins.NEVM == params.SyscoinGenesisHash, "incorrect release domain")
+	verify(pins.Schema == "syscoin-direct-gkr-genesis-v1" && pins.L1 == settlementChainID && pins.L2 == edgeChainID && pins.NEVM == params.SyscoinGenesisHash, "incorrect release domain")
 	verify(*trusted != "" && digest(read(*trusted)) == pins.TrustedSHA256, "unrecognized trusted parameters")
 	verify(*guest != "" && digest(read(filepath.Join(*guest, "app.bin"))) == pins.GuestBin && digest(read(filepath.Join(*guest, "app.text"))) == pins.GuestText, "guest binary or text does not match release pins")
 	gen := read(*genesis)
@@ -115,7 +128,7 @@ func main() {
 	batchZero := crypto.Keccak256Hash(word(0), g.Root[:], word(0), word(0), crypto.Keccak256(nil), word(0), word(0), word(0), word(1))
 	verify(batchZero == pins.BatchZero && pins.Recursion != (common.Hash{}), "invalid batch zero or missing recursion pin")
 	setupJSON := read(filepath.Join(*artifacts, "setup.json"))
-	verify(digest(setupJSON) == "179cd4aab647274f0a14c5d882e102d01e9256223a386b114fd606bbe3ec14ef", "unexpected split verifier setup")
+	verify(digest(setupJSON) == setupSHA256, "unexpected split verifier setup")
 	var setup struct {
 		Level    uint64
 		FinalPC  uint64 `json:"final_pc"`
@@ -125,11 +138,11 @@ func main() {
 		}
 	}
 	parse(setupJSON, &setup)
-	verify(setup.Level == 9 && setup.FinalPC == 261596, "wrong terminal setup")
-	wrap := creationCode(*artifacts, "wrap.json", "3171c6691588563da0a565fae74a0a5a9691addf1eeb7bb2b21627be6f3b2da9")
-	adapter := creationCode(*artifacts, "adapter.json", "066e420072b34ba5274122983c18ecb41b871ca7f003f9d65631d30515b76ffe")
+	verify(setup.Level == terminalLevel && setup.FinalPC == terminalFinalPC, "wrong terminal setup")
+	wrap := creationCode(*artifacts, "wrap.json", wrapSHA256)
+	adapter := creationCode(*artifacts, "adapter.json", adapterSHA256)
 	chain := params.SyscoinChainConfig
-	verify(chain.ChainID.Uint64() == 57 && chain.LibertyBlock.Uint64() == 975316 && params.SyscoinGenesisHash == common.HexToHash("0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"), "unexpected sysgeth mainnet rules")
+	verify(chain.ChainID.Uint64() == settlementChainID && chain.LibertyBlock.Uint64() == libertyBlock && params.SyscoinGenesisHash == common.HexToHash(nevmGenesis), "unexpected sysgeth mainnet rules")
 	db, err := state.New(types.EmptyRootHash, state.NewDatabaseForTesting())
 	if err != nil {
 		log.Fatal(err)
@@ -163,7 +176,7 @@ func main() {
 	}
 	vk := crypto.Keccak256Hash(args)
 	checkCall(a, crypto.Keccak256([]byte("verificationKeyHash()"))[:4], vk[:])
-	result := map[string]any{"mode": "offline", "chain_id": 57, "edge_chain_id": 5757, "deployer": origin, "creates": creates, "recursion_hash": pins.Recursion, "verification_key_hash": vk, "stored_batch_zero_hash": batchZero}
+	result := map[string]any{"mode": "offline", "chain_id": settlementChainID, "edge_chain_id": edgeChainID, "deployer": origin, "creates": creates, "recursion_hash": pins.Recursion, "verification_key_hash": vk, "stored_batch_zero_hash": batchZero}
 	if *proofPath != "" {
 		statement, err := hexutil.Decode(*input)
 		verify(err == nil && len(statement) == 32, "invalid batch statement")
