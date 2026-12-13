@@ -10,14 +10,14 @@ import {
     EDGE_CHAIN_ID,
     INDEX,
     RECURSION,
-    RECEIPT_900001,
-    RECEIPT_3840000,
-    PREV_900001,
-    NEXT_900001,
-    OUTPUT_900001,
-    PREV_3840000,
-    NEXT_3840000,
-    OUTPUT_3840000,
+    RECEIPT_100,
+    RECEIPT_1000,
+    PREV_100,
+    NEXT_100,
+    OUTPUT_100,
+    PREV_1000,
+    NEXT_1000,
+    OUTPUT_1000,
     LOGS_ROOT
 } from "./GkrTestConstants.sol";
 
@@ -46,16 +46,17 @@ contract NativeExecutorTest is Test {
     // Foundry lacks the NEVM precompile. Stub only the exact receipt of the recorded proof.
     // Each measured guest input starts from a different state. Seed its own previously verified parent.
     function testOnlyAdvanceCommittedBatchWithReceipt() public {
-        _prove(900001, PREV_900001, NEXT_900001, OUTPUT_900001, RECEIPT_900001);
-        _prove(3840000, PREV_3840000, NEXT_3840000, OUTPUT_3840000, RECEIPT_3840000);
+        _prove(PREV_100, NEXT_100, OUTPUT_100, RECEIPT_100);
+        _prove(PREV_1000, NEXT_1000, OUTPUT_1000, RECEIPT_1000);
     }
 
-    function _prove(uint64 _number, bytes32 _prev, bytes32 _next, bytes32 _output, bytes32 _id) private {
+    function _prove(bytes32 _prev, bytes32 _next, bytes32 _output, bytes32 _id) private {
         IExecutor.StoredBatchInfo memory previous;
-        previous.batchNumber = _number - 1;
         previous.batchHash = _prev;
+        previous.priorityOperationsHash = keccak256("");
+        previous.commitment = bytes32(uint256(1));
         IExecutor.StoredBatchInfo[] memory batches = new IExecutor.StoredBatchInfo[](1);
-        batches[0].batchNumber = _number;
+        batches[0].batchNumber = 1;
         batches[0].batchHash = _next;
         batches[0].priorityOperationsHash = keccak256("");
         batches[0].l2LogsTreeRoot = LOGS_ROOT;
@@ -69,10 +70,10 @@ contract NativeExecutorTest is Test {
         bytes memory query = abi.encodeCall(ISyscoinProofIndex.receipt, (_id));
         vm.mockCall(INDEX, query, abi.encode(bytes32(0)));
         vm.expectRevert(InvalidProof.selector);
-        executor.proveBatchesSharedBridge(address(executor), _number, _number, data);
-        assertEq(executor.verified(), _number - 1);
+        executor.proveBatchesSharedBridge(address(executor), 1, 1, data);
+        assertEq(executor.verified(), 0);
         vm.mockCall(INDEX, query, abi.encode(_id));
-        executor.proveBatchesSharedBridge(address(executor), _number, _number, data);
-        assertEq(executor.verified(), _number);
+        executor.proveBatchesSharedBridge(address(executor), 1, 1, data);
+        assertEq(executor.verified(), 1);
     }
 }

@@ -13,10 +13,11 @@ sha256sum /tmp/genesis-5757.json
 
 The output path must be new. The release generator authenticates the original system-contract state commitment before adding the marker. The 5757 JSON is 8f977775…013c16 (SHA-256). The server genesis loader measured 92 leaves, SMT root 9ea207ce…fca286 and state commitment d373df44…f94eff. The registration check is the nine-word Solidity hash `stored_batch_zero_hash` in the pin file.
 
-The genesis tool uses the `genesis_os` revision. The development proof vectors
-use the experimental fee schedule at the separate `os` revision. Match both
-guest image digests before reusing these vectors. Building at a different
-path can change the image. Follow the [native CLI build instructions](https://github.com/syscoin/zksync-airbender/blob/812b3e10c2ed66792c2cbd168829ea5a34c35c97/docs/native_ext6.md)
+The genesis tool uses the `genesis_os` revision. The prepaid guest uses the
+separate `os` revision (`d455f7f8`) with `proving,production,multiblock-batch,zksys-5757`.
+The earlier fee experiment (`8f5f6c7c`) has a different recursion hash and adapter.
+Its receipts do not qualify this profile. Match both guest image digests before
+reusing these vectors. Building at a different path can change the image. Follow the [native CLI build instructions](https://github.com/syscoin/zksync-airbender/blob/812b3e10c2ed66792c2cbd168829ea5a34c35c97/docs/native_ext6.md)
 and use the exact `airbender` revision in the pin file.
 
 ```bash
@@ -26,9 +27,11 @@ cli check-native-profile --backend cpu --trusted-params "$TRUSTED" \
   --expected-recursion "$(jq -er .recursion_hash qualification/5757-v33.2.json)"
 ```
 
-Match the trusted file digest and the NEVM recursion hash to the pins. Historical
-test-chain proofs qualify the verifier only for those inputs. A real first batch
-requires a registered 5757 deployment and its own proof.
+Match the trusted file digest and the NEVM recursion hash to the pins. The
+[prepaid vectors](../../../l1-contracts/test/gkr-settlement/README.md) start
+from synthetic token and tank allocations. They exercise proof verification
+after seeding the committed batch hashes. A real first batch needs its own
+proof from the registered genesis and GenesisUpgrade.
 
 ## Rehearse an adapter deployment
 

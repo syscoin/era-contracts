@@ -4,17 +4,19 @@ pragma solidity 0.8.28;
 uint256 constant EDGE_CHAIN_ID = 5757;
 address constant INDEX = address(0x67);
 
-// Native Ext6, one unrolled prefix. Full public inputs and their independent receipt IDs.
-bytes32 constant RECURSION = 0xa196a2e7fa56dd0f91c98effca10f43a08c8e30c3823f02983763345726c3ecd;
-bytes32 constant BATCH_900001 = 0x01614c4b4498d9c20f3a70731c6c94176954a70c1e6ac25f0b95ef862cf16a89;
-bytes32 constant RECEIPT_900001 = 0x3855a2ab69e9a6df28b8d47024431e663edbea1ca07010a2bed68c72067d0765;
-bytes32 constant BATCH_3840000 = 0x741a834f283850d972b9832fcc9cb0602a89f4e44fd711b355a5f33e9359beab;
-bytes32 constant RECEIPT_3840000 = 0x2d4c73a20232fa3c11ebe7d8eae6607bf3a1797fee3c318a6b742260fbabd829;
+// Both prepaid Pali pairs are synthetic batch 1 on separate histories.
+// Suffixes identify native units per gas. The sequencer default is 100.
+bytes32 constant RECURSION = 0x5ace03868fa9c5fc2f10a9a8fa99eb89202672713e086053d6861d9539ea2009;
+bytes32 constant BATCH_100 = 0x101e85d455cb4d4dcc17669e463d6db98492b7025e53d6656c0db6357a38f3dd;
+bytes32 constant RECEIPT_100 = 0xc038ab1fa55dc233c0b1a83e5ebc50d300c919290298b7e5b4efdbea848e2a90;
+bytes32 constant PREV_100 = 0x0fe22df13b1d2aa5425d5e7d512934c84e24703b24a4b303d6924cd7391352ea;
+bytes32 constant NEXT_100 = 0x7b0a79bee4615c29428e61abb0f23ca5ed2add2df4a1d58f4b1246b4d668c52e;
+bytes32 constant OUTPUT_100 = 0x312a4e6fdc556d7e49da86253dbfc77b372d81e69cbb49b203ec4c0d0849d9cf;
 
-bytes32 constant PREV_900001 = 0x087409a70c370d535d88f18f5dd795e34f1e4adfa8447920fbe3e6f2c405e583;
-bytes32 constant NEXT_900001 = 0x9d29c78e8975fa595b557ac81e5ae07c08e5316cbebac6938d3fa8c7a4d01d21;
-bytes32 constant OUTPUT_900001 = 0x10fb5bf18344ce60fcce06dcb67c5e40a547a3d5c710191a8495c1b213134f9c;
-bytes32 constant PREV_3840000 = 0xb96335bd8ca1475ba1014dce65092fd75cf9d4e2473b76801b48c3634c65a2c5;
-bytes32 constant NEXT_3840000 = 0xb65cf6513b3c1042246986eed0ad992f2b7e13bc9cab5c6ab2d57da73f234f5f;
-bytes32 constant OUTPUT_3840000 = 0xf5ee5bd1a25a9ccbf5bdd2e15516952785073dd84ed9854f6b6aa709336e331e;
+bytes32 constant BATCH_1000 = 0x62396b22a242548736eb54c0d5d9f9501852dfa6381ed73d9aedc6e9dce882b3;
+bytes32 constant RECEIPT_1000 = 0x69205f39caff45e2bf9a0df83d998672b45d305c2520490a0443e794119cce75;
+bytes32 constant PREV_1000 = 0x7f7340afb818528975bc1e8a5ff5aae7f6a8dea1254922557b647876477d86ab;
+bytes32 constant NEXT_1000 = 0x1cf922c57149e617f7508162c0204fd5ab1951776912002733f8cf41fd6c77ea;
+bytes32 constant OUTPUT_1000 = 0x7c573fcd58a550352076af7afe50e7e4c49f3f1f159ac5673a644f9f43885387;
+
 bytes32 constant LOGS_ROOT = 0xd76f53da6c180dc0ddc4a301011e8ed1dc3fad1b023044999dabbd3fd6038a11;

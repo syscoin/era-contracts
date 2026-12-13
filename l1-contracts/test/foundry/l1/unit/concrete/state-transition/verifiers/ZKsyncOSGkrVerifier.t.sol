@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {INDEX, BATCH_900001, BATCH_3840000, RECEIPT_900001, RECEIPT_3840000, RECURSION} from "./GkrTestConstants.sol";
+import {INDEX, BATCH_100, BATCH_1000, RECEIPT_100, RECEIPT_1000, RECURSION} from "./GkrTestConstants.sol";
 import {ISyscoinProofIndex, ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
 
 contract ZKsyncOSGkrVerifierTest is Test {
@@ -20,29 +20,29 @@ contract ZKsyncOSGkrVerifierTest is Test {
 
     function testLiveReceipts() public {
         uint256[] memory proof = new uint256[](0);
-        assertFalse(verifier.verify(_inputs(BATCH_900001), proof));
-        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_900001)), abi.encode(RECEIPT_900001));
-        assertTrue(verifier.verify(_inputs(BATCH_900001), proof));
-        assertFalse(verifier.verify(_inputs(BATCH_900001 ^ bytes32(uint256(1))), proof));
-        assertFalse(verifier.verify(_inputs(BATCH_3840000), proof));
-        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_3840000)), abi.encode(RECEIPT_3840000));
-        assertTrue(verifier.verify(_inputs(BATCH_3840000), proof));
+        assertFalse(verifier.verify(_inputs(BATCH_100), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_100)), abi.encode(RECEIPT_100));
+        assertTrue(verifier.verify(_inputs(BATCH_100), proof));
+        assertFalse(verifier.verify(_inputs(BATCH_100 ^ bytes32(uint256(1))), proof));
+        assertFalse(verifier.verify(_inputs(BATCH_1000), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_1000)), abi.encode(RECEIPT_1000));
+        assertTrue(verifier.verify(_inputs(BATCH_1000), proof));
         // After a reorg only the first receipt remains in the NEVM index.
-        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_3840000)), abi.encode(bytes32(0)));
-        assertFalse(verifier.verify(_inputs(BATCH_3840000), proof));
-        assertTrue(verifier.verify(_inputs(BATCH_900001), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_1000)), abi.encode(bytes32(0)));
+        assertFalse(verifier.verify(_inputs(BATCH_1000), proof));
+        assertTrue(verifier.verify(_inputs(BATCH_100), proof));
     }
 
     function testRequiresExactEchoAndCanonicalProofReference() public {
-        bytes memory query = abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_900001));
-        vm.mockCall(INDEX, query, abi.encode(RECEIPT_3840000));
-        assertFalse(verifier.verify(_inputs(BATCH_900001), new uint256[](0)));
-        vm.mockCall(INDEX, query, abi.encode(RECEIPT_900001));
-        assertFalse(verifier.verify(_inputs(BATCH_900001), new uint256[](1)));
+        bytes memory query = abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_100));
+        vm.mockCall(INDEX, query, abi.encode(RECEIPT_1000));
+        assertFalse(verifier.verify(_inputs(BATCH_100), new uint256[](0)));
+        vm.mockCall(INDEX, query, abi.encode(RECEIPT_100));
+        assertFalse(verifier.verify(_inputs(BATCH_100), new uint256[](1)));
         assertFalse(verifier.verify(new uint256[](0), new uint256[](0)));
         uint256[] memory pair = new uint256[](2);
-        pair[0] = uint256(BATCH_900001);
-        pair[1] = uint256(BATCH_3840000);
+        pair[0] = uint256(BATCH_100);
+        pair[1] = uint256(BATCH_1000);
         assertFalse(verifier.verify(pair, new uint256[](0)));
     }
 

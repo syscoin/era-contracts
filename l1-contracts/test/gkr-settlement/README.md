@@ -10,9 +10,12 @@ GKR_ARTIFACT_DIR=/tmp/native-adapter l1-contracts/test/gkr-settlement/verify.sh
 Use a new absolute output directory. The script builds the isolated adapter, runs
 the two statement vectors with a mocked NEVM index and exports `adapter.json`.
 The separate `NativeExecutorTest` seeds the v33 Executor with the state roots
-and output commitments measured on independent 320 and 3,840 transfer batches.
-It checks both missing and present receipts against a mocked index. Both tests
-leave Core verification and NEVM precompile execution to integration tests.
+and output commitments measured on two independent 5757 batches. Each contains
+two Pali-signed prepaid token transfers with key rotation. The inputs use 100
+and 1,000 native units per gas respectively. Each starts from a synthetic funded
+state and uses batch number 1. The tests check missing and present receipts
+against a mocked index. Core verification and the NEVM precompile run separately
+in integration tests.
 
 See [direct settlement](../../../protocol-docs/zksys-settlement.md) and the
 [offline deployment planner](../../../tools/zksync-os-genesis-gen/qualification/README.md).
