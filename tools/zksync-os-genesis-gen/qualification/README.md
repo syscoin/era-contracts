@@ -28,11 +28,12 @@ GUEST="$PWD/zksync_os/dist/canonical_frame_5757"
 
 Match both guest image digests. A different build may require a different
 recursion hash, adapter and receipt even for an identical statement.
-In the pinned [Airbender checkout](https://github.com/syscoin/zksync-airbender/tree/cc8c7b573da0f5b721fb48d8739fe5c3af8a5c04)
+In the [Airbender checkout](https://github.com/syscoin/zksync-airbender) used for NC4 export,
 run the following with `TRUSTED` set to an absolute output file and `QUAL`
 set to Era's absolute `tools/zksync-os-genesis-gen/qualification` directory.
 
 ```bash
+test "$(git rev-parse HEAD)" = "$(jq -er .airbender "$QUAL/5757-v33.2.json")" || exit 1
 cargo build --locked --profile release-thin -p cli --features embedded_fsv
 export RUST_MIN_STACK=134217728
 CLI="$PWD/target/release-thin/cli"
@@ -42,8 +43,12 @@ CLI="$PWD/target/release-thin/cli"
   --expected-recursion "$(jq -er .recursion_hash "$QUAL/5757-v33.2.json")"
 ```
 
-Match the trusted file digest and the NEVM recursion hash to the pins. The
-[prepaid vectors](../../../l1-contracts/test/gkr-settlement/README.md) start
+Match the trusted file digest and the NEVM recursion hash to the pins.
+Build the worker CLI from the Airbender revision pinned by Core. The earlier raw export has
+the same recursion identity but a different wire format. Pin the SHA-256
+of this qualification file in the worker and publisher.
+
+The [prepaid vectors](../../../l1-contracts/test/gkr-settlement/README.md) start
 from synthetic token and tank allocations. They exercise proof verification
 after seeding the committed batch hashes. A real first batch needs its own
 proof from the registered genesis and GenesisUpgrade.

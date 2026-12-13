@@ -13,7 +13,7 @@
   "genesis_os": "854bebf631a37da7fd30811ce3b2b84bc8043423",
   "guest_bin_sha256": "4db4cdfeb7ea2039bc687962bed9eb1e511d5baf14f5d4bd268e04b6e3375ae3",
   "guest_text_sha256": "037ed107b3d5bf0102a1e3ee162d28adcdb94d11bb5cd3e3888257b05b917481",
-  "airbender": "cc8c7b573da0f5b721fb48d8739fe5c3af8a5c04",
+  "airbender": "cec8f1567e3242776b6d63fa5d324750503583bb",
   "soundness_mode": "ethproofs-soundcalc",
   "unrolled_prefix": 1,
   "recursion_hash": "0x923addb7af69f5d66778eab877c1166f9d1207915e9c859bcb4a5852a7b11d68",
