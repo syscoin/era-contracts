@@ -2271,13 +2271,13 @@
   },
   {
     "contractName": "l1-contracts/ZKsyncOSGkrVerifier",
-    "zkBytecodeHash": "0x0100009d424d164a20141e0689a5cf02f2d17cdc5bbc433e12b0c86851aae74d",
+    "zkBytecodeHash": "0x0100006d6fbe14d3687c0526f7a8a599f843475e819d4b41870e1aafa8ebbdcf",
     "zkBytecodePath": "/l1-contracts/zkout/ZKsyncOSGkrVerifier.sol/ZKsyncOSGkrVerifier.json",
-    "evmBytecodeHash": "0x7c002bfbbc77feb54b3d2cf2d609c1049c9b877c79a6dad00cb01ad45414e55b",
+    "evmBytecodeHash": "0x322713db7173b7e1b496e5f0cf6bcc7b8edec1e72584c2f6b4ba04dd8aa0bb43",
     "evmBytecodePath": "/l1-contracts/out/ZKsyncOSGkrVerifier.sol/ZKsyncOSGkrVerifier.json",
-    "evmDeployedBytecodeHash": "0xc752adad5be01ea294dcff1ac159c57ac64d5a38af737af345bcff9ccac69fba",
-    "evmDeployedBytecodeBlakeHash": "0x347bcba51d09aad668e6bd18723b67560bed52730fbee8c9e94bbaf7d9d5d81a",
-    "evmDeployedBytecodeLength": 1277
+    "evmDeployedBytecodeHash": "0x04a0d089fb79baeddc9e180261bcdde90061f78a474cb3781c5b1eec2483c659",
+    "evmDeployedBytecodeBlakeHash": "0xfe4e0246c85c6860650b39c47ab1eef4d44a4049c8d43c0bba439fe1600eb1c0",
+    "evmDeployedBytecodeLength": 856
   },
   {
     "contractName": "l1-contracts/ZKsyncOSTestnetVerifier",
