@@ -31,7 +31,7 @@ const (
 	libertyBlock      = 975316
 	nevmGenesis       = "0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"
 	adapterSHA256     = "c1564e7e7f4d3044b1046d92fe64ec61823b809568515b937d4fd7cf24738e66"
-	adapterRuntime    = "0x21f553523324da964685c1a45fccd3773a5b13425eff50fab7132545dee30bce"
+	adapterRuntime    = "0x8a6516ea7efb7555ffdc55feb08f282712d75340497304e35c30108068bc889a"
 )
 
 type releasePins struct {

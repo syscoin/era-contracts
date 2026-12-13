@@ -10,6 +10,7 @@ import {
     EDGE_CHAIN_ID,
     INDEX,
     RECURSION,
+    LAB_RECURSION,
     RECEIPT_100,
     RECEIPT_1000,
     PREV_100,
@@ -46,11 +47,11 @@ contract NativeExecutorTest is Test {
     // Foundry lacks the NEVM precompile. Stub only the exact receipt of the recorded proof.
     // Each measured guest input starts from a different state. Seed its own previously verified parent.
     function testOnlyAdvanceCommittedBatchWithReceipt() public {
-        _prove(PREV_100, NEXT_100, OUTPUT_100, RECEIPT_100);
-        _prove(PREV_1000, NEXT_1000, OUTPUT_1000, RECEIPT_1000);
+        _prove(RECURSION, PREV_100, NEXT_100, OUTPUT_100, RECEIPT_100);
+        _prove(LAB_RECURSION, PREV_1000, NEXT_1000, OUTPUT_1000, RECEIPT_1000);
     }
 
-    function _prove(bytes32 _prev, bytes32 _next, bytes32 _output, bytes32 _id) private {
+    function _prove(bytes32 _profile, bytes32 _prev, bytes32 _next, bytes32 _output, bytes32 _id) private {
         IExecutor.StoredBatchInfo memory previous;
         previous.batchHash = _prev;
         previous.priorityOperationsHash = keccak256("");
@@ -62,7 +63,7 @@ contract NativeExecutorTest is Test {
         batches[0].l2LogsTreeRoot = LOGS_ROOT;
         batches[0].commitment = _output;
         NativeExecutorHarness executor = new NativeExecutorHarness(
-            new ZKsyncOSGkrVerifier(RECURSION),
+            new ZKsyncOSGkrVerifier(_profile),
             previous,
             batches[0]
         );

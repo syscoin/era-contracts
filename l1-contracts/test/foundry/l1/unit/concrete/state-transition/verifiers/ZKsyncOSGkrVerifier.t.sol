@@ -2,7 +2,16 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {INDEX, BATCH_100, BATCH_1000, RECEIPT_100, RECEIPT_1000, RECURSION} from "./GkrTestConstants.sol";
+import {
+    INDEX,
+    BATCH_100,
+    BATCH_1000,
+    RECEIPT_100,
+    RECEIPT_1000,
+    RECURSION,
+    LAB_RECURSION,
+    LAB_RECEIPT_100
+} from "./GkrTestConstants.sol";
 import {ISyscoinProofIndex, ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
 
 contract ZKsyncOSGkrVerifierTest is Test {
@@ -24,13 +33,14 @@ contract ZKsyncOSGkrVerifierTest is Test {
         vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_100)), abi.encode(RECEIPT_100));
         assertTrue(verifier.verify(_inputs(BATCH_100), proof));
         assertFalse(verifier.verify(_inputs(BATCH_100 ^ bytes32(uint256(1))), proof));
-        assertFalse(verifier.verify(_inputs(BATCH_1000), proof));
-        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_1000)), abi.encode(RECEIPT_1000));
-        assertTrue(verifier.verify(_inputs(BATCH_1000), proof));
-        // After a reorg only the first receipt remains in the NEVM index.
-        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_1000)), abi.encode(bytes32(0)));
-        assertFalse(verifier.verify(_inputs(BATCH_1000), proof));
-        assertTrue(verifier.verify(_inputs(BATCH_100), proof));
+        ZKsyncOSGkrVerifier lab = new ZKsyncOSGkrVerifier(LAB_RECURSION);
+        assertFalse(lab.verify(_inputs(BATCH_100), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (LAB_RECEIPT_100)), abi.encode(LAB_RECEIPT_100));
+        assertTrue(lab.verify(_inputs(BATCH_100), proof));
+        // A rollback can leave only the earlier guest's receipt for the same statement.
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_100)), abi.encode(bytes32(0)));
+        assertFalse(verifier.verify(_inputs(BATCH_100), proof));
+        assertTrue(lab.verify(_inputs(BATCH_100), proof));
     }
 
     function testRequiresExactEchoAndCanonicalProofReference() public {
