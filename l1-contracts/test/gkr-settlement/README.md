@@ -1,21 +1,16 @@
-# Direct GKR/WHIR settlement qualification
+# Native settlement adapter checks
 
-See [direct zkSYS settlement](../../../protocol-docs/zksys-settlement.md) for receipt semantics,
-deployment inputs and the separate data availability check.
+Initialize the repository's pinned `lib/forge-std` submodule, then run from the root
+with Foundry and Solidity 0.8.28 installed.
 
-Run the public upstream control from this repository with
-`l1-contracts/test/gkr-settlement/verify.sh /path/to/zksync-airbender`.
-The checkout must contain upstream commit
-`e4ae847b2aace4595d204a4858e2c2edaeb21c44`. The test extracts that commit's
-generated pessimistic Osaka verifier, setup and public fixture. Forge builds the
-Era adapter with solc 0.8.28 and the wrap with 0.8.38. Set `ERA_SOLC` and
-`WRAP_SOLC` to local compiler paths for offline use.
+```bash
+GKR_ARTIFACT_DIR=/tmp/native-adapter l1-contracts/test/gkr-settlement/verify.sh
+```
 
-To qualify a release proof, append three arguments. Supply a file containing
-the unprefixed hex wire proof for the pinned level-9 setup frontier, the full
-batch hash obtained from the settlement contract's inputs, and the expected
-recursion hash. The public control and candidate both exercise the genuine
-proof, a different batch hash, a different recursion hash and a modified proof
-in a private EVM. The script does not broadcast transactions.
+Use a new absolute output directory. The script builds the isolated adapter, runs
+the two statement vectors with a mocked NEVM index and exports `adapter.json`.
+The separate `NativeExecutorTest` runs the v33 Executor against synthetic committed
+batches. Neither check executes the Core verifier or activates the NEVM precompile.
 
-For the [RC1 development profile](../../../tools/zksync-os-genesis-gen/qualification/README.md), set `GKR_RC1_DIR` and provide all three proof arguments. The default public fixture cannot qualify that profile.
+See [direct settlement](../../../protocol-docs/zksys-settlement.md) and the
+[offline deployment planner](../../../tools/zksync-os-genesis-gen/qualification/README.md).

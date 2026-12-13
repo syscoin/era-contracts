@@ -30,28 +30,26 @@ const (
 	edgeChainID       = 5757
 	libertyBlock      = 975316
 	nevmGenesis       = "0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"
-	setupSHA256       = "c3a35ea8ae81b3ac2db27556d07a35cf4fc142f9165d8686d417f0fdf273112d"
-	wrapSHA256        = "c94fca1b65250e4c8dae393e0dbeeb96c0c1eed675f16dcc6a5fa44a1d478963"
-	adapterSHA256     = "066e420072b34ba5274122983c18ecb41b871ca7f003f9d65631d30515b76ffe"
+	adapterSHA256     = "c1564e7e7f4d3044b1046d92fe64ec61823b809568515b937d4fd7cf24738e66"
+	adapterRuntime    = "0xff135ebbc1bccd5c5b7df303b06c0f6b84978a9fa1524bfe7d21fbe52dc0c146"
 )
 
 type releasePins struct {
-	Schema        string      `json:"schema"`
-	Profile       string      `json:"proof_profile"`
-	SetupHash     string      `json:"split_setup_sha256"`
-	SetupRuntime  common.Hash `json:"split_setup_runtime_keccak256"`
-	FinalPC       uint64      `json:"split_final_pc"`
-	Level         uint64      `json:"split_setup_level"`
-	L2            uint64      `json:"edge_chain_id"`
-	L1            uint64      `json:"settlement_chain_id"`
-	NEVM          common.Hash `json:"nevm_genesis"`
-	TrustedSHA256 string      `json:"trusted_params_sha256"`
-	GuestBin      string      `json:"guest_bin_sha256"`
-	GuestText     string      `json:"guest_text_sha256"`
-	GenesisSHA256 string      `json:"genesis_sha256"`
-	GenesisState  common.Hash `json:"genesis_state_commitment"`
-	BatchZero     common.Hash `json:"stored_batch_zero_hash"`
-	Recursion     common.Hash `json:"recursion_hash"`
+	Schema        string         `json:"schema"`
+	Profile       string         `json:"proof_profile"`
+	Index         common.Address `json:"native_proof_precompile"`
+	Runtime       common.Hash    `json:"adapter_runtime_keccak256"`
+	VK            common.Hash    `json:"verification_key_hash"`
+	L2            uint64         `json:"edge_chain_id"`
+	L1            uint64         `json:"settlement_chain_id"`
+	NEVM          common.Hash    `json:"nevm_genesis"`
+	TrustedSHA256 string         `json:"trusted_params_sha256"`
+	GuestBin      string         `json:"guest_bin_sha256"`
+	GuestText     string         `json:"guest_text_sha256"`
+	GenesisSHA256 string         `json:"genesis_sha256"`
+	GenesisState  common.Hash    `json:"genesis_state_commitment"`
+	BatchZero     common.Hash    `json:"stored_batch_zero_hash"`
+	Recursion     common.Hash    `json:"recursion_hash"`
 }
 
 type creation struct {
@@ -103,22 +101,19 @@ func main() {
 	profile := flag.String("profile", "", "checked-in 5757 release pins")
 	guest := flag.String("guest", "", "directory with the approved guest app.bin and app.text")
 	genesis := flag.String("genesis", "", "generated 5757 genesis JSON")
-	artifacts := flag.String("artifacts", "", "directory containing setup.json, wrap.json and adapter.json")
-	deployer := flag.String("deployer", "", "public address for three consecutive CREATE operations")
-	nonceText := flag.String("nonce", "", "first CREATE nonce")
-	proofPath := flag.String("proof", "", "optional raw binary GKR proof")
-	input := flag.String("statement", "", "independently derived 32-byte batch hash required with proof")
+	artifacts := flag.String("artifacts", "", "directory containing adapter.json")
+	deployer := flag.String("deployer", "", "public address for adapter CREATE")
+	nonceText := flag.String("nonce", "", "adapter CREATE nonce")
 	flag.Parse()
 	verify(flag.NArg() == 0 && *profile != "" && *genesis != "" && *artifacts != "", "provide -profile, -genesis, and -artifacts")
 	verify(common.IsHexAddress(*deployer) && common.HexToAddress(*deployer) != (common.Address{}), "provide a nonzero deployer address")
 	nonce, err := strconv.ParseUint(*nonceText, 10, 64)
-	verify(err == nil && nonce <= math.MaxUint64-3, "provide a valid first CREATE nonce")
-	verify((*proofPath == "") == (*input == ""), "supply both -proof and -statement")
+	verify(err == nil && nonce < math.MaxUint64, "provide a valid adapter CREATE nonce")
 	origin := common.HexToAddress(*deployer)
 	var pins releasePins
 	parse(read(*profile), &pins)
-	verify(pins.Schema == "syscoin-direct-gkr-genesis-v1" && pins.L1 == settlementChainID && pins.L2 == edgeChainID && pins.NEVM == params.SyscoinGenesisHash, "incorrect release domain")
-	verify(pins.Profile == "compact64-wrap22-32-21-benchmark", "expected RC1 benchmark profile")
+	verify(pins.Schema == "syscoin-direct-native-genesis-v1" && pins.L1 == settlementChainID && pins.L2 == edgeChainID && pins.NEVM == params.SyscoinGenesisHash, "incorrect release domain")
+	verify(pins.Profile == "native-ext6-nc1" && pins.Index == common.HexToAddress("0x67"), "expected native Ext6 profile")
 	verify(*trusted != "" && digest(read(*trusted)) == pins.TrustedSHA256, "unrecognized trusted parameters")
 	verify(*guest != "" && digest(read(filepath.Join(*guest, "app.bin"))) == pins.GuestBin && digest(read(filepath.Join(*guest, "app.text"))) == pins.GuestText, "guest binary or text does not match release pins")
 	gen := read(*genesis)
@@ -131,19 +126,6 @@ func main() {
 	// Nine static ABI words of Era v33.2 IExecutor.StoredBatchInfo for the genesis batch.
 	batchZero := crypto.Keccak256Hash(word(0), g.Root[:], word(0), word(0), crypto.Keccak256(nil), word(0), word(0), word(0), word(1))
 	verify(batchZero == pins.BatchZero && pins.Recursion != (common.Hash{}), "invalid batch zero or missing recursion pin")
-	setupJSON := read(filepath.Join(*artifacts, "setup.json"))
-	verify(digest(setupJSON) == pins.SetupHash && pins.SetupHash == setupSHA256, "unexpected split verifier setup")
-	var setup struct {
-		Level    uint64
-		FinalPC  uint64 `json:"final_pc"`
-		Contract struct {
-			InitCode    hexutil.Bytes
-			RuntimeHash common.Hash `json:"runtime_hash"`
-		}
-	}
-	parse(setupJSON, &setup)
-	verify(setup.Level == pins.Level && setup.FinalPC == pins.FinalPC && setup.Contract.RuntimeHash == pins.SetupRuntime, "wrong terminal setup")
-	wrap := creationCode(*artifacts, "wrap.json", wrapSHA256)
 	adapter := creationCode(*artifacts, "adapter.json", adapterSHA256)
 	chain := params.SyscoinChainConfig
 	verify(chain.ChainID.Uint64() == settlementChainID && chain.LibertyBlock.Uint64() == libertyBlock && params.SyscoinGenesisHash == common.HexToHash(nevmGenesis), "unexpected sysgeth mainnet rules")
@@ -153,44 +135,21 @@ func main() {
 	}
 	db.SetNonce(origin, nonce, tracing.NonceChangeUnspecified)
 	cfg := &runtime.Config{ChainConfig: chain, Origin: origin, BlockNumber: chain.LibertyBlock, State: db, GasLimit: 15_000_000}
-	var creates []creation
-	create := func(role string, init []byte) creation {
-		n := nonce + uint64(len(creates))
-		code, addr, _, err := runtime.Create(init, cfg)
-		if err != nil {
-			log.Fatalf("%s constructor: %v", role, err)
-		}
-		verify(addr == crypto.CreateAddress(origin, n) && len(code) > 0 && len(code) <= 24576 && len(init) <= 49152 && bytes.Equal(code, db.GetCode(addr)), "incorrect CREATE result: "+role)
-		c := creation{role, n, addr, crypto.Keccak256Hash(init), crypto.Keccak256Hash(code), len(code)}
-		creates = append(creates, c)
-		return c
+	init := append(adapter, pins.Recursion[:]...)
+	code, addr, _, err := runtime.Create(init, cfg)
+	if err != nil {
+		log.Fatalf("adapter constructor: %v", err)
 	}
-	s := create("setup", setup.Contract.InitCode)
-	verify(s.RuntimeHash == setup.Contract.RuntimeHash, "setup runtime mismatch")
-	a := crypto.CreateAddress(origin, nonce+2)
-	w := create("wrap", bytes.Join([][]byte{wrap, addressWord(a), addressWord(s.Address), s.RuntimeHash[:], word(setup.FinalPC)}, nil))
-	args := bytes.Join([][]byte{addressWord(w.Address), w.RuntimeHash[:], pins.Recursion[:]}, nil)
-	registry := create("adapter", append(adapter, args...))
-	verify(registry.Address == a, "registry address mismatch")
-	checkCall := func(addr common.Address, calldata, expected []byte) {
-		ret, _, err := runtime.Call(addr, calldata, cfg)
-		if err != nil || !bytes.Equal(ret, expected) {
-			log.Fatalf("call to %s returned %x, error %v", addr, ret, err)
-		}
-	}
-	vk := crypto.Keccak256Hash(args)
-	checkCall(a, crypto.Keccak256([]byte("verificationKeyHash()"))[:4], vk[:])
-	result := map[string]any{"mode": "offline", "proof_profile": pins.Profile, "chain_id": settlementChainID, "edge_chain_id": edgeChainID, "deployer": origin, "creates": creates, "recursion_hash": pins.Recursion, "verification_key_hash": vk, "stored_batch_zero_hash": batchZero}
-	if *proofPath != "" {
-		statement, err := hexutil.Decode(*input)
-		verify(err == nil && len(statement) == 32, "invalid batch statement")
-		proof := read(*proofPath)
-		checkCall(w.Address, proof, append(bytes.Clone(statement), pins.Recursion[:]...))
-		// ABI offsets start after the selector.
-		query := bytes.Join([][]byte{crypto.Keccak256([]byte("verify(uint256[],uint256[])"))[:4], word(64), word(128), word(1), statement, word(0)}, nil)
-		checkCall(a, query, word(1))
-		result["verified_statement"] = hexutil.Encode(statement)
-		result["proof_sha256"] = digest(proof)
+	verify(addr == crypto.CreateAddress(origin, nonce) && bytes.Equal(code, db.GetCode(addr)), "incorrect CREATE result")
+	verify(crypto.Keccak256Hash(code) == pins.Runtime && pins.Runtime == common.HexToHash(adapterRuntime), "adapter runtime mismatch")
+	adapterCreate := creation{"adapter", nonce, addr, crypto.Keccak256Hash(init), pins.Runtime, len(code)}
+	vk := crypto.Keccak256Hash(addressWord(pins.Index), pins.Recursion[:])
+	ret, _, err := runtime.Call(addr, crypto.Keccak256([]byte("verificationKeyHash()"))[:4], cfg)
+	verify(err == nil && vk == pins.VK && bytes.Equal(ret, vk[:]), "verification key mismatch")
+	result := map[string]any{
+		"mode": "offline", "proof_profile": pins.Profile, "chain_id": settlementChainID, "edge_chain_id": edgeChainID,
+		"deployer": origin, "creates": []creation{adapterCreate}, "recursion_hash": pins.Recursion,
+		"verification_key_hash": vk, "stored_batch_zero_hash": batchZero, "native_proof_precompile": pins.Index,
 	}
 	out := json.NewEncoder(os.Stdout)
 	out.SetIndent("", "  ")

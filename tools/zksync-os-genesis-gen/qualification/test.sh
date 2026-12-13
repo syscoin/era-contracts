@@ -33,14 +33,17 @@ plan=("$tmp/plan" -profile "$pins" -genesis "$genesis" -guest "$2" -trusted "$3"
       -artifacts "$4" -deployer 0x0000000000000000000000000000000000005757)
 reject 'unrecognized trusted parameters' "${plan[@]}" -nonce 0 -trusted "$pins"
 reject 'genesis SHA-256 mismatch' "${plan[@]}" -nonce 0 -genesis "$pins"
-reject 'valid first CREATE nonce' "${plan[@]}" -nonce 18446744073709551615
+reject 'valid adapter CREATE nonce' "${plan[@]}" -nonce 18446744073709551615
+jq '.recursion_hash = .verification_key_hash' "$pins" > "$tmp/wrong-profile.json"
+reject 'adapter runtime mismatch' "${plan[@]}" -nonce 0 -profile "$tmp/wrong-profile.json"
 "${plan[@]}" -nonce 0 >"$tmp/first.json"
 "${plan[@]}" -nonce 1 >"$tmp/next.json"
 jq -es --slurpfile pins "$pins" '
   .[0].chain_id == $pins[0].settlement_chain_id and .[0].edge_chain_id == $pins[0].edge_chain_id and
   .[0].stored_batch_zero_hash == $pins[0].stored_batch_zero_hash and
-  (.[0].creates | map(.role)) == ["setup","wrap","adapter"] and
-  .[0].creates[1].address == .[1].creates[0].address and
-  .[0].creates[2].address != .[1].creates[2].address and
-  .[0].verification_key_hash != .[1].verification_key_hash
+  (.[0].creates | map(.role)) == ["adapter"] and
+  .[0].creates[0].address != .[1].creates[0].address and
+  .[0].creates[0].runtime_keccak256 == $pins[0].adapter_runtime_keccak256 and
+  .[0].verification_key_hash == $pins[0].verification_key_hash and
+  .[0].verification_key_hash == .[1].verification_key_hash
 ' "$tmp/first.json" "$tmp/next.json"

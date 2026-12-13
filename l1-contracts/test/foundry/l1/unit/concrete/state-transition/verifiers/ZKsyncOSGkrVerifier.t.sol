@@ -2,68 +2,54 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {BATCH, RECURSION} from "./GkrTestConstants.sol";
-import {ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
-
-// Isolate receipt handling and caller checks. Full proof verification runs in test/gkr-settlement.
-contract GkrCallbackSource {
-    function report(ZKsyncOSGkrVerifier _registry, bytes32 _publicInput, bytes32 _auxInput) external {
-        _registry.markVerified(_publicInput, _auxInput);
-    }
-}
+import {INDEX, BATCH_900001, BATCH_3840000, RECEIPT_900001, RECEIPT_3840000, RECURSION} from "./GkrTestConstants.sol";
+import {ISyscoinProofIndex, ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
 
 contract ZKsyncOSGkrVerifierTest is Test {
-    GkrCallbackSource internal source;
     ZKsyncOSGkrVerifier internal verifier;
 
     function setUp() public {
-        source = new GkrCallbackSource();
-        verifier = new ZKsyncOSGkrVerifier(address(source), address(source).codehash, RECURSION);
+        verifier = new ZKsyncOSGkrVerifier(RECURSION);
+        vm.mockCall(INDEX, abi.encodePacked(ISyscoinProofIndex.receipt.selector), abi.encode(bytes32(0)));
     }
 
-    function inputs(bytes32 _batch) internal pure returns (uint256[] memory result) {
+    function _inputs(bytes32 _batch) internal pure returns (uint256[] memory result) {
         result = new uint256[](1);
         result[0] = uint256(_batch);
     }
 
-    function test_settlementRequiresAnAuthenticatedExactBatch() public {
-        uint256[] memory emptyProof = new uint256[](0);
-        assertFalse(verifier.verify(inputs(BATCH), emptyProof));
-        vm.expectEmit(address(verifier));
-        emit ZKsyncOSGkrVerifier.BatchProofVerified(BATCH);
-        source.report(verifier, BATCH, RECURSION);
-        vm.recordLogs();
-        source.report(verifier, BATCH, RECURSION);
-        assertEq(vm.getRecordedLogs().length, 0);
-        assertTrue(verifier.verify(inputs(BATCH), emptyProof));
-        assertFalse(verifier.verify(inputs(BATCH ^ bytes32(uint256(1))), emptyProof));
-        assertFalse(verifier.verify(new uint256[](0), emptyProof));
-        assertFalse(verifier.verify(new uint256[](2), emptyProof));
-        assertFalse(verifier.verify(inputs(BATCH), new uint256[](1)));
+    function testLiveReceipts() public {
+        uint256[] memory proof = new uint256[](0);
+        assertFalse(verifier.verify(_inputs(BATCH_900001), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_900001)), abi.encode(RECEIPT_900001));
+        assertTrue(verifier.verify(_inputs(BATCH_900001), proof));
+        assertFalse(verifier.verify(_inputs(BATCH_900001 ^ bytes32(uint256(1))), proof));
+        assertFalse(verifier.verify(_inputs(BATCH_3840000), proof));
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_3840000)), abi.encode(RECEIPT_3840000));
+        assertTrue(verifier.verify(_inputs(BATCH_3840000), proof));
+        // After a reorg only the first receipt remains in the NEVM index.
+        vm.mockCall(INDEX, abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_3840000)), abi.encode(bytes32(0)));
+        assertFalse(verifier.verify(_inputs(BATCH_3840000), proof));
+        assertTrue(verifier.verify(_inputs(BATCH_900001), proof));
     }
 
-    function test_wrongRecursionAndDirectCallbackCannotRecordABatch() public {
-        vm.expectRevert(ZKsyncOSGkrVerifier.InvalidRecursionHash.selector);
-        source.report(verifier, BATCH, bytes32(uint256(RECURSION) ^ 1));
-        vm.expectRevert(ZKsyncOSGkrVerifier.UnauthorizedVerifier.selector);
-        verifier.markVerified(BATCH, RECURSION);
-        assertFalse(verifier.verify(inputs(BATCH), new uint256[](0)));
+    function testRequiresExactEchoAndCanonicalProofReference() public {
+        bytes memory query = abi.encodeCall(ISyscoinProofIndex.receipt, (RECEIPT_900001));
+        vm.mockCall(INDEX, query, abi.encode(RECEIPT_3840000));
+        assertFalse(verifier.verify(_inputs(BATCH_900001), new uint256[](0)));
+        vm.mockCall(INDEX, query, abi.encode(RECEIPT_900001));
+        assertFalse(verifier.verify(_inputs(BATCH_900001), new uint256[](1)));
+        assertFalse(verifier.verify(new uint256[](0), new uint256[](0)));
+        uint256[] memory pair = new uint256[](2);
+        pair[0] = uint256(BATCH_900001);
+        pair[1] = uint256(BATCH_3840000);
+        assertFalse(verifier.verify(pair, new uint256[](0)));
     }
 
-    function test_pinsDeploymentAndRecursion() public {
-        assertEq(
-            verifier.verificationKeyHash(),
-            keccak256(abi.encode(address(source), address(source).codehash, RECURSION))
-        );
-        vm.expectRevert(ZKsyncOSGkrVerifier.InvalidVerifierCode.selector);
-        new ZKsyncOSGkrVerifier(address(this), address(source).codehash, RECURSION);
-        vm.expectRevert(ZKsyncOSGkrVerifier.InvalidVerifierCode.selector);
-        new ZKsyncOSGkrVerifier(address(0x1234), address(0x1234).codehash, RECURSION);
+    function testVerifierIdentity() public {
+        assertEq(verifier.RECURSION_HASH(), RECURSION);
+        assertEq(verifier.verificationKeyHash(), keccak256(abi.encode(INDEX, RECURSION)));
         vm.expectRevert(ZKsyncOSGkrVerifier.InvalidRecursionHash.selector);
-        new ZKsyncOSGkrVerifier(address(source), address(source).codehash, bytes32(0));
-        vm.etch(address(source), hex"00");
-        vm.prank(address(source));
-        vm.expectRevert(ZKsyncOSGkrVerifier.UnauthorizedVerifier.selector);
-        verifier.markVerified(BATCH, RECURSION);
+        new ZKsyncOSGkrVerifier(bytes32(0));
     }
 }
