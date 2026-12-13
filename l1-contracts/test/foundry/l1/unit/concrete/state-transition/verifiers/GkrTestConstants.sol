@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+uint256 constant EDGE_CHAIN_ID = 5757;
 address constant INDEX = address(0x67);
 
 // Native Ext6, one unrolled prefix. Full public inputs and their independent receipt IDs.
@@ -9,3 +10,11 @@ bytes32 constant BATCH_900001 = 0x01614c4b4498d9c20f3a70731c6c94176954a70c1e6ac2
 bytes32 constant RECEIPT_900001 = 0x3855a2ab69e9a6df28b8d47024431e663edbea1ca07010a2bed68c72067d0765;
 bytes32 constant BATCH_3840000 = 0x741a834f283850d972b9832fcc9cb0602a89f4e44fd711b355a5f33e9359beab;
 bytes32 constant RECEIPT_3840000 = 0x2d4c73a20232fa3c11ebe7d8eae6607bf3a1797fee3c318a6b742260fbabd829;
+
+bytes32 constant PREV_900001 = 0x087409a70c370d535d88f18f5dd795e34f1e4adfa8447920fbe3e6f2c405e583;
+bytes32 constant NEXT_900001 = 0x9d29c78e8975fa595b557ac81e5ae07c08e5316cbebac6938d3fa8c7a4d01d21;
+bytes32 constant OUTPUT_900001 = 0x10fb5bf18344ce60fcce06dcb67c5e40a547a3d5c710191a8495c1b213134f9c;
+bytes32 constant PREV_3840000 = 0xb96335bd8ca1475ba1014dce65092fd75cf9d4e2473b76801b48c3634c65a2c5;
+bytes32 constant NEXT_3840000 = 0xb65cf6513b3c1042246986eed0ad992f2b7e13bc9cab5c6ab2d57da73f234f5f;
+bytes32 constant OUTPUT_3840000 = 0xf5ee5bd1a25a9ccbf5bdd2e15516952785073dd84ed9854f6b6aa709336e331e;
+bytes32 constant LOGS_ROOT = 0xd76f53da6c180dc0ddc4a301011e8ed1dc3fad1b023044999dabbd3fd6038a11;

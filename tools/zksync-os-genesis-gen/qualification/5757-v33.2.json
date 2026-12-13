@@ -8,7 +8,7 @@
   "execution_version": 5,
   "da_commitment_scheme": 5,
   "era_upstream": "0efa1dd07c556fe9dc43923a7c856167c0d3a558",
-  "sysgeth": "4e9b22d3d2355f7ff668a33d65fa58901f862f3c",
+  "sysgeth": "a3f11a66903a0173b0ddfb294f155a08caa13d74",
   "os": "8f5f6c7c011bba23bd87f27134dcf874cf36a748",
   "genesis_os": "854bebf631a37da7fd30811ce3b2b84bc8043423",
   "guest_bin_sha256": "1d34c5f055c544f60de59e9c19d4fd8543a67fd371a36ca2bdcc050a9e6b4120",
