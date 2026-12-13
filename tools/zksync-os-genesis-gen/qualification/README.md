@@ -13,20 +13,33 @@ sha256sum /tmp/genesis-5757.json
 
 The output path must be new. The release generator authenticates the original system-contract state commitment before adding the marker. The 5757 JSON is 8f977775…013c16 (SHA-256). The server genesis loader measured 92 leaves, SMT root 9ea207ce…fca286 and state commitment d373df44…f94eff. The registration check is the nine-word Solidity hash `stored_batch_zero_hash` in the pin file.
 
-The genesis tool uses the `genesis_os` revision. Build the prepaid guest at
-the pinned `os` revision on Linux x86-64 under `/home/runner/work/zksync-os/zksync-os`
-with Cargo and Rustup under `/home/runner`. Run
-`python3 zksync_os/reproduce/private_frame_guest.py --deployment 5757 "$PWD"`
-from the zkOS root. Match both guest image digests. A local build can produce
-the same statement but require a different recursion hash, adapter and receipt.
-Follow the [native CLI build instructions](https://github.com/syscoin/zksync-airbender/blob/812b3e10c2ed66792c2cbd168829ea5a34c35c97/docs/native_ext6.md)
-and use the exact `airbender` revision in the pin file.
+The genesis tool uses `genesis_os`. Build the priced SHA-256 guest at the
+pinned `os` revision on Linux x86-64 in `/home/runner/work/zksync-os/zksync-os`.
+Use Python 3.11+, Rust nightly-2026-08-09 with rust-src and llvm-tools-preview,
+`CARGO_HOME=/home/runner/.cargo` and `RUSTUP_HOME=/home/runner/.rustup`.
+From the zkOS root run
 
 ```bash
-cli trusted-params --backend cpu --bin "$GUEST/app.bin" --text "$GUEST/app.text" \
+cargo install cargo-binutils --version 0.4.0 --locked
+cargo install cargo-airbender --git https://github.com/syscoin/airbender-platform --rev 1be25cd5a93ed40cba7669eba996b39688d64397 --locked --no-default-features
+python3 zksync_os/reproduce/private_frame_guest.py --deployment 5757 "$PWD"
+GUEST="$PWD/zksync_os/dist/canonical_frame_5757"
+```
+
+Match both guest image digests. A different build may require a different
+recursion hash, adapter and receipt even for an identical statement.
+In the pinned [Airbender checkout](https://github.com/syscoin/zksync-airbender/tree/cc8c7b573da0f5b721fb48d8739fe5c3af8a5c04)
+run the following with `TRUSTED` set to an absolute output file and `QUAL`
+set to Era's absolute `tools/zksync-os-genesis-gen/qualification` directory.
+
+```bash
+cargo build --locked --profile release-thin -p cli --features embedded_fsv
+export RUST_MIN_STACK=134217728
+CLI="$PWD/target/release-thin/cli"
+"$CLI" trusted-params --backend cpu --bin "$GUEST/app.bin" --text "$GUEST/app.text" \
   --target recursion-unified --soundness-mode ethproofs-soundcalc --nevm-recursion-hash --output "$TRUSTED"
-cli check-native-profile --backend cpu --trusted-params "$TRUSTED" \
-  --expected-recursion "$(jq -er .recursion_hash qualification/5757-v33.2.json)"
+"$CLI" check-native-profile --backend cpu --trusted-params "$TRUSTED" \
+  --expected-recursion "$(jq -er .recursion_hash "$QUAL/5757-v33.2.json")"
 ```
 
 Match the trusted file digest and the NEVM recursion hash to the pins. The
