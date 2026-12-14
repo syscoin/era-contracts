@@ -4,7 +4,19 @@ The `5757-v33.2.json` file pins the native Ext6 development genesis, guest, recu
 
 ## Reproduce the registration inputs
 
-Use the pinned Era fork with the direct genesis generator and its locked dependencies. Build the ordinary Foundry artifacts in `l1-contracts/out` and `da-contracts/out` using the repository's compiler configuration. From `tools/zksync-os-genesis-gen`, run:
+Build the L1 registration artifacts with the same remappings as genesis. From the repository root, with the pinned compiler and submodules installed, run
+
+```bash
+(
+  unset FOUNDRY_REMAPPINGS FOUNDRY_AUTO_DETECT_REMAPPINGS
+  export FOUNDRY_PROFILE=syscoin-direct-5757
+  cd l1-contracts
+  forge build contracts deploy-scripts/ctm/{DeployCTM,RegisterZKChain}.s.sol
+)
+(cd da-contracts && forge build contracts)
+```
+
+Use that L1 profile for the deployment and registration scripts as well. Remappings affect the compiler metadata inside runtime bytecode and therefore the implementation addresses. Build the settlement adapter separately with the isolated script below. From `tools/zksync-os-genesis-gen`, run
 
 ```bash
 cargo run --locked --release -- --syscoin-direct-5757 --output-file /tmp/genesis-5757.json
@@ -65,21 +77,65 @@ and new artifact directory. From the repository root, run
 QUAL="$PWD/tools/zksync-os-genesis-gen/qualification"
 GKR_ARTIFACT_DIR="$ARTIFACTS" l1-contracts/test/gkr-settlement/verify.sh
 cd "$SYSGETH"
-test "$(git rev-parse HEAD)" = "$(jq -er .sysgeth "$QUAL/5757-v33.2.json")"
+test "$(git rev-parse HEAD)" = "$(jq -er .sysgeth "$QUAL/5757-v33.2.json")" || exit 1
 go run "$QUAL/plan.go" -profile "$QUAL/5757-v33.2.json" -genesis /tmp/genesis-5757.json \
   -guest "$GUEST" -trusted "$TRUSTED" -artifacts "$ARTIFACTS" \
   -deployer 0x0000000000000000000000000000000000005757 -nonce 0
 ```
 
-This uses an in-memory VM and a synthetic deployer. It checks the adapter constructor,
+The planner checks the exact profile bytes against the SHA-256 digest pinned in `plan.go`.
+It uses an in-memory VM and a synthetic deployer. It checks the adapter constructor,
 runtime and key against the pinned profile. Changing the deployment nonce changes
 the address but leaves the runtime and key unchanged.
+
+Use `creates[0].init_code` verbatim as the CREATE input, including the constructor argument.
+Check its Keccak-256 against `init_keccak256`. The 5757 genesis build and the default
+build recorded in `AllContractsHashes.json` use remappings that change the adapter's
+metadata. The registry's runtime template also lacks the immutable recursion hash.
+Check the deployed code against `adapter_runtime_keccak256` before registration.
 
 ## Inputs required before registration
 
 Confirm the active Core profile, NEVM proof-receipt fork and index at the intended
 settlement height. The offline planner checks neither activation nor proof validity.
 Use the authorized deployer and nonce for the final address. Registering on NEVM additionally requires the approved ecosystem contracts or deployment plan (Bridgehub, CTM, ValidatorTimelock), governor, upgrade authority and delay, per-edge operators, base-token routing and fee settings, and the corresponding diamond initialization. The registered event, factory preimages, on-chain batch-zero hash, and contract runtimes must be checked at an authenticated native-finalized block. That event supplies the real GenesisUpgrade for the first proof. A 5757 Ethereum-reference signing fixture or a private chain registration produces a different first-batch statement.
+
+### Select the direct 5757 route
+
+Stage the checked genesis at `configs/genesis/zksync-os/syscoin-direct-5757.json`.
+Leave `latest.json` untouched. Keep the named L1 profile above for every script.
+Use the same top-level `syscoin_5757_adapter` address in the two TOML files below.
+It must be the approved CREATE deployment on chain 57.
+
+1. In `l1-contracts/script-config/config-deploy-ctm.toml`, set `is_zk_sync_os = true`
+   and `testnet_verifier = false`. `DeployCTM.runWithBridgehub` checks the adapter's
+   runtime, key, genesis digest and ordered deployment bytecode hashes. It deploys the Syscoin DA validator and
+   allows its scheme 5 pair. Complete the authorized CTM registration and handoff.
+2. In `l1-contracts/script-config/register-zk-chain.toml`, set
+   `chain.syscoin_5757_da_validator` from `deployed_addresses.blobs_zksync_os_l1_da_validator_addr`
+   in `script-out/output-deploy-ctm.toml`. Use the native token sentinel
+   `0x0000000000000000000000000000000000000001` and `validium_mode = false`.
+   `RegisterZKChain.run(ctm, 5757)` checks the CTM version, adapter and batch zero
+   before registration. It sets the allowed DA pair before handing off the admin role.
+
+## Check the registered upgrade
+
+Use the successful registration receipt from an authenticated, finalized NEVM block. At that block, confirm the approved Bridgehub and CTM registered the same diamond for 5757. Read `getL2SystemContractsUpgradeTxHash()` from the diamond and check `storedBatchHash(0)`, the adapter runtime and its verification key against the profile. Supply the block hash, diamond and upgrade hash from those independent reads. The offline checker uses the L1 package's ethers v5 dependency and the compiled artifacts. It checks the emitted transaction, empty factory dependencies, native SYS origin and metadata, and all ten implementation and proxy records against genesis. It cannot establish receipt inclusion or finality.
+
+```bash
+node "$QUAL/check-registration.cjs" "$GENESIS" "$RECEIPT" "$BLOCK_HASH" "$DIAMOND" "$UPGRADE_HASH" > GenesisUpgrade.json
+```
+
+Registration and DA selection are separate transactions. Before the first commit,
+confirm the finalized setter receipt and manager approval for the exact validator
+and scheme. At the finalized pairing block verify
+
+```bash
+pair=$(cast call "$DIAMOND" 'getDAValidatorPair()' --rpc-url "$NEVM_RPC" --block "$PAIR_BLOCK")
+test "$pair" = "$(cast abi-encode 'pair(address,uint8)' "$DA_VALIDATOR" 5)" || exit 1
+```
+
+Generate batch one from this event and the matching genesis. A change to the registered upgrade requires a fresh witness, statement and proof.
 
 ## Regression tests
 

@@ -37,6 +37,7 @@ fs_permissions = [
     { access = "read", path = "zkout" },
     { access = "read", path = "./deploy-scripts/evm-predeploys/evm-predeploy-datas" },
     { access = "read", path = "../configs/genesis/" },
+    { access = "read", path = "../tools/zksync-os-genesis-gen/qualification/5757-v33.2.json" },
     { access = "read", path = "../configs/" },
 ]
 ignored_error_codes = ["missing-receive-ether", "code-size"]
@@ -58,6 +59,26 @@ optimizer_runs = 9999999
 # on such reverts
 allow_internal_expect_revert = true
 
+
+# Remappings enter the Solidity metadata hashed into the 5757 genesis and registration.
+[profile.syscoin-direct-5757]
+auto_detect_remappings = false
+remappings = [
+  "@ensdomains/=node_modules/@ensdomains/",
+  "@openzeppelin/contracts-upgradeable-v4/=lib/openzeppelin-contracts-upgradeable-v4/contracts/",
+  "@openzeppelin/contracts-v4/=lib/openzeppelin-contracts-v4/contracts/",
+  "ds-test/=lib/forge-std/lib/ds-test/src/",
+  "eth-gas-reporter/=node_modules/eth-gas-reporter/",
+  "forge-std/=lib/forge-std/src/",
+  "foundry-test/=test/foundry/",
+  "hardhat/=node_modules/hardhat/",
+  "l2-contracts/=../l2-contracts/contracts/",
+  "murky/=lib/murky/src/",
+  "openzeppelin-contracts-upgradeable-v4/=lib/openzeppelin-contracts-upgradeable-v4/",
+  "openzeppelin-contracts-v4/=lib/openzeppelin-contracts-v4/",
+  "system-contracts/=../system-contracts/",
+  "test-utils/=test/foundry/l1/integration/utils/",
+]
 
 # Profile for anvil-interop state generation: disables CBOR metadata to produce
 # deterministic bytecode across platforms (macOS vs Linux CI). Without this,

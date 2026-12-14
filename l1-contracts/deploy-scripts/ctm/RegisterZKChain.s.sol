@@ -35,7 +35,9 @@ import {IGovernance} from "contracts/governance/IGovernance.sol";
 import {Ownable2Step} from "@openzeppelin/contracts-v4/access/Ownable2Step.sol";
 import {Call} from "contracts/governance/Common.sol";
 
-import {ETH_TOKEN_ADDRESS} from "contracts/common/Config.sol";
+import {SyscoinDirect5757} from "./SyscoinDirect5757.sol";
+import {IRollupDAManager} from "../interfaces/IRollupDAManager.sol";
+import {ETH_TOKEN_ADDRESS, L2DACommitmentScheme} from "contracts/common/Config.sol";
 import {ZkChainAddresses, CoreDeployedAddresses} from "../utils/Types.sol";
 import {IRegisterZKChain, RegisterZKChainConfig} from "contracts/script-interfaces/IRegisterZKChain.sol";
 import {GetDiamondCutData} from "../utils/GetDiamondCutData.sol";
@@ -63,6 +65,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
     CoreDeployedAddresses internal coreAddresses;
 
     RegisterZKChainConfig internal config;
+    address private syscoin5757Validator;
     ZkChainAddresses internal output;
 
     function run(address _chainTypeManagerProxy, uint256 _chainChainId) public {
@@ -194,6 +197,21 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
         config.governanceMinDelay = uint256(toml.readUint("$.chain.governance_min_delay"));
         config.bridgehubCreateNewChainSalt = toml.readUint("$.chain.bridgehub_create_new_chain_salt");
         config.validiumMode = toml.readBool("$.chain.validium_mode");
+        if (
+            chainChainId == SyscoinDirect5757.CHAIN_ID ||
+            toml.keyExists("$.syscoin_5757_adapter") ||
+            toml.keyExists("$.chain.syscoin_5757_da_validator")
+        ) {
+            require(
+                chainChainId == SyscoinDirect5757.CHAIN_ID &&
+                    toml.readUintOr("$.chain.chain_chain_id", chainChainId) == chainChainId,
+                "5757 chain ID"
+            );
+            require(config.baseToken == ETH_TOKEN_ADDRESS && !config.validiumMode, "5757 requires native SYS rollup");
+            SyscoinDirect5757.checkCTM(chainTypeManager, toml.readAddress("$.syscoin_5757_adapter"));
+            syscoin5757Validator = toml.readAddress("$.chain.syscoin_5757_da_validator");
+            SyscoinDirect5757.checkDA(syscoin5757Validator);
+        }
         config.validatorSenderOperatorEth = toml.readAddress("$.chain.validator_sender_operator_eth");
         config.validatorSenderOperatorBlobsEth = toml.readAddress("$.chain.validator_sender_operator_blobs_eth");
 
@@ -464,6 +482,12 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
         IZKChain zkChain = IZKChain(output.diamondProxy);
 
         vm.startBroadcast(getDeployerAddress());
+        if (config.chainChainId == SyscoinDirect5757.CHAIN_ID) {
+            L2DACommitmentScheme scheme = L2DACommitmentScheme.SYSCOIN_PODA;
+            IRollupDAManager manager = IRollupDAManager(zkChain.getRollupDAManager());
+            require(manager.isAllowedDAConfiguration(syscoin5757Validator, scheme), "5757 DA pair");
+            zkChain.setDAValidatorPair(syscoin5757Validator, scheme);
+        }
         zkChain.setTokenMultiplier(
             config.baseTokenGasPriceMultiplierNominator,
             config.baseTokenGasPriceMultiplierDenominator

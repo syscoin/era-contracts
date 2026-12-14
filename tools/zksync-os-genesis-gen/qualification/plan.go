@@ -30,6 +30,7 @@ const (
 	edgeChainID       = 5757
 	libertyBlock      = 975316
 	nevmGenesis       = "0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"
+	profileSHA256     = "bea4fca793f58a50470559a154d78d921e9adb428c6011b1319cf2522e43d77a"
 	adapterSHA256     = "c1564e7e7f4d3044b1046d92fe64ec61823b809568515b937d4fd7cf24738e66"
 	adapterRuntime    = "0x4742e9adc10ebb8e2a623c19c8b922a45c3774d3a6e79c9543963178ca79dc38"
 )
@@ -56,6 +57,7 @@ type creation struct {
 	Role         string         `json:"role"`
 	Nonce        uint64         `json:"nonce"`
 	Address      common.Address `json:"address"`
+	InitCode     hexutil.Bytes  `json:"init_code"`
 	InitHash     common.Hash    `json:"init_keccak256"`
 	RuntimeHash  common.Hash    `json:"runtime_keccak256"`
 	RuntimeBytes int            `json:"runtime_bytes"`
@@ -111,7 +113,8 @@ func main() {
 	verify(err == nil && nonce < math.MaxUint64, "provide a valid adapter CREATE nonce")
 	origin := common.HexToAddress(*deployer)
 	var pins releasePins
-	parse(read(*profile), &pins)
+	profileBytes := read(*profile)
+	parse(profileBytes, &pins)
 	verify(pins.Schema == "syscoin-direct-native-genesis-v1" && pins.L1 == settlementChainID && pins.L2 == edgeChainID && pins.NEVM == params.SyscoinGenesisHash, "incorrect release domain")
 	verify(pins.Profile == "native-ext6-nc1" && pins.Index == common.HexToAddress("0x67"), "expected native Ext6 profile")
 	verify(*trusted != "" && digest(read(*trusted)) == pins.TrustedSHA256, "unrecognized trusted parameters")
@@ -142,10 +145,11 @@ func main() {
 	}
 	verify(addr == crypto.CreateAddress(origin, nonce) && bytes.Equal(code, db.GetCode(addr)), "incorrect CREATE result")
 	verify(crypto.Keccak256Hash(code) == pins.Runtime && pins.Runtime == common.HexToHash(adapterRuntime), "adapter runtime mismatch")
-	adapterCreate := creation{"adapter", nonce, addr, crypto.Keccak256Hash(init), pins.Runtime, len(code)}
+	adapterCreate := creation{"adapter", nonce, addr, init, crypto.Keccak256Hash(init), pins.Runtime, len(code)}
 	vk := crypto.Keccak256Hash(addressWord(pins.Index), pins.Recursion[:])
 	ret, _, err := runtime.Call(addr, crypto.Keccak256([]byte("verificationKeyHash()"))[:4], cfg)
 	verify(err == nil && vk == pins.VK && bytes.Equal(ret, vk[:]), "verification key mismatch")
+	verify(digest(profileBytes) == profileSHA256, "profile differs from planner release")
 	result := map[string]any{
 		"mode": "offline", "proof_profile": pins.Profile, "chain_id": settlementChainID, "edge_chain_id": edgeChainID,
 		"deployer": origin, "creates": []creation{adapterCreate}, "recursion_hash": pins.Recursion,

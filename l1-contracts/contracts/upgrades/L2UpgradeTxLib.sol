@@ -14,6 +14,7 @@ import {UnexpectedZKsyncOSFlag} from "./ZkSyncUpgradeErrors.sol";
 import {ZKChainSpecificForceDeploymentsData} from "../state-transition/l2-deps/IL2GenesisUpgrade.sol";
 import {TokenBridgingData, TokenMetadata} from "../common/Messaging.sol";
 import {ETH_TOKEN_ADDRESS} from "../common/Config.sol";
+import {nativeTokenMetadata} from "../common/Syscoin.sol";
 import {Bytes} from "../vendor/Bytes.sol";
 
 /// @author Matter Labs
@@ -112,22 +113,19 @@ library L2UpgradeTxLib {
         INativeTokenVaultBase nativeTokenVault = INativeTokenVaultBase(nativeTokenVaultAddr);
         address originToken = nativeTokenVault.originToken(baseTokenAssetId);
 
-        string memory baseTokenName;
-        string memory baseTokenSymbol;
-        uint256 baseTokenDecimals;
+        uint256 originChainId = nativeTokenVault.originChainId(baseTokenAssetId);
+        TokenMetadata memory metadata;
 
         if (originToken == ETH_TOKEN_ADDRESS) {
-            baseTokenName = "Ether";
-            baseTokenSymbol = "ETH";
-            baseTokenDecimals = 18;
+            metadata = nativeTokenMetadata(originChainId);
         } else {
             // Use `tokenAddress` (the local bridged representation on this settlement layer)
             // instead of `originToken` (which is the address on the origin chain and may have no
             // code here if the token was bridged from another chain).
             address localToken = nativeTokenVault.tokenAddress(baseTokenAssetId);
-            baseTokenName = IERC20Metadata(localToken).name();
-            baseTokenSymbol = IERC20Metadata(localToken).symbol();
-            baseTokenDecimals = IERC20Metadata(localToken).decimals();
+            metadata.name = IERC20Metadata(localToken).name();
+            metadata.symbol = IERC20Metadata(localToken).symbol();
+            metadata.decimals = IERC20Metadata(localToken).decimals();
         }
 
         return
@@ -136,14 +134,10 @@ library L2UpgradeTxLib {
                     l2LegacySharedBridge: address(0),
                     predeployedL2WethAddress: address(0),
                     baseTokenL1Address: originToken,
-                    baseTokenMetadata: TokenMetadata({
-                        name: baseTokenName,
-                        symbol: baseTokenSymbol,
-                        decimals: baseTokenDecimals
-                    }),
+                    baseTokenMetadata: metadata,
                     baseTokenBridgingData: TokenBridgingData({
                         assetId: baseTokenAssetId,
-                        originChainId: nativeTokenVault.originChainId(baseTokenAssetId),
+                        originChainId: originChainId,
                         originToken: originToken
                     })
                 })

@@ -10,6 +10,8 @@ async function main(): Promise<void> {
   // Use the anvil-interop Foundry profile which disables CBOR metadata,
   // producing deterministic bytecode across platforms (macOS vs Linux CI).
   process.env.FOUNDRY_PROFILE = "anvil-interop";
+  // Interval mining changes Anvil's suggested tip. Keep Forge and Cast fees stable across snapshot runs.
+  process.env.ETH_GAS_PRICE = "1gwei";
 
   const runner = new DeploymentRunner();
   // Clear stale state from previous runs. Without this, cached testTokens in
