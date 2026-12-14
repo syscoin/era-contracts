@@ -217,6 +217,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
             require(config.baseToken == ETH_TOKEN_ADDRESS && !config.validiumMode, "5757 requires native SYS rollup");
             // Native SYS settles at par. Check the TOML values before any uint128 truncation.
             require(nominator == 1 && denominator == 1, "5757 SYS multiplier");
+            require(config.validatorSenderOperatorEth != address(0), "5757 missing ETH operator");
             SyscoinDirect5757.checkOperators(
                 config.validatorSenderOperatorBlobsEth,
                 config.validatorSenderOperatorProve,
@@ -505,7 +506,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
         vm.startBroadcast(getDeployerAddress());
         zkChain.setPendingAdmin(output.chainAdmin);
         vm.stopBroadcast();
-        console.log("Owner for ", output.diamondProxy, "set to", output.chainAdmin);
+        console.log("Pending admin for", output.diamondProxy, "set to", output.chainAdmin);
     }
 
     function unpauseDeposits() internal {

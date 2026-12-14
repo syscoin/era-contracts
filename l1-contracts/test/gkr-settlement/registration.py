@@ -53,8 +53,10 @@ def register(l1, env, node, pins, creation):
         assert int(receipt["status"], 16) == 1
         return receipt
 
+    block = "latest"
+
     def call(target, sig, *args):
-        return run("cast", "call", target, sig, *args).lower()
+        return run("cast", "call", "--block", block, target, sig, *args).lower()
 
     def output(name):
         return tomllib.loads((l1 / "script-out" / f"output-{name}.toml").read_text())
@@ -62,7 +64,7 @@ def register(l1, env, node, pins, creation):
     assert "anvil" in run("cast", "rpc", "web3_clientVersion").lower()
     assert int(run("cast", "chain-id")) == pins["settlement_chain_id"] == NEVM_CHAIN
     assert run("cast", "block-number") == "0"
-    owner, prover, executor = json.loads(run("cast", "rpc", "eth_accounts"))[:3]
+    owner, prover, executor, eth_operator = json.loads(run("cast", "rpc", "eth_accounts"))[:4]
     run("cast", "rpc", "anvil_setBlockTimestampInterval", "5")
     adapter = send(prover, "--create", creation + pins["recursion_hash"][2:])["contractAddress"]
     runtime = run("cast", "keccak", run("cast", "code", adapter))
@@ -109,11 +111,14 @@ def register(l1, env, node, pins, creation):
     edge = str(pins["edge_chain_id"])
     chain = (CONFIG / "chain-10.toml").read_text().replace("chain_chain_id = 10", f"chain_chain_id = {edge}")
     chain = chain.replace("bridgehub_create_new_chain_salt = 10000000", f"bridgehub_create_new_chain_salt = {edge}000")
+    # The shared fixture aliases the ETH operator to the committer, hiding misassigned roles.
+    chain = re.sub(r'(?m)^validator_sender_operator_eth = ".*"$', f'validator_sender_operator_eth = "{eth_operator}"', chain)
     (cfg / "register-zk-chain.toml").write_text(
         header + chain + f'\nvalidator_sender_operator_prove = "{prover}"\n'
         f'validator_sender_operator_execute = "{executor}"\nsyscoin_5757_da_validator = "{da}"\n')
     invoke("ctm/RegisterZKChain.s.sol:RegisterZKChainScript", "run(address,uint256)", ctm, edge)
-    diamond = output("register-zk-chain")["diamond_proxy_addr"]
+    registered = output("register-zk-chain")
+    diamond = registered["diamond_proxy_addr"]
     assert call(bridge, "getZKChain(uint256)(address)", edge) == diamond.lower()
     assert call(diamond, "getChainId()(uint256)") == edge
     assert call(diamond, "getChainTypeManager()(address)") == ctm.lower()
@@ -127,14 +132,27 @@ def register(l1, env, node, pins, creation):
     events = json.loads(run("cast", "logs", "--json", "--from-block", "0", "--address", diamond,
                             "NewL1DAValidator(address,address)"))
     assert len(events) == 1 and events[0]["topics"][2].endswith(da[2:].lower())
+    # Bridgehub and diamond nominations each require their own acceptance.
+    chain_admin = registered["chain_admin_addr"].lower()
+    assert call(chain_admin, "owner()(address)") == owner
+    assert call(diamond, "getAdmin()(address)") == owner
+    assert call(diamond, "getPendingAdmin()(address)") == chain_admin
+    handoff = send(owner, chain_admin, "multicall((address,uint256,bytes)[],bool)", f"[({diamond},0,{accept})]", "true")
+    # The isolated Anvil fixture needs descendants before the handoff can be read at finality.
+    run("cast", "rpc", "anvil_mine", "0x40")
+    block = json.loads(run("cast", "block", "finalized", "--json"))["number"]
+    assert int(block, 16) >= int(handoff["blockNumber"], 16)
+    assert call(diamond, "getAdmin()(address)") == chain_admin
+    assert call(diamond, "getPendingAdmin()(address)") == "0x" + "00" * 20
+
     timelock = addresses["validator_timelock_addr"]
-    operators = (owner, prover, executor)
-    for role, expected in zip(("COMMITTER", "PROVER", "EXECUTOR"), operators):
+    roles = {"DEFAULT_ADMIN": chain_admin, "COMMITTER": owner, "PROVER": prover, "EXECUTOR": executor,
+             "PRECOMMITTER": eth_operator, "REVERTER": eth_operator, "UPGRADER": eth_operator}
+    for role, expected in roles.items():
         role_id = call(timelock, f"{role}_ROLE()(bytes32)")
-        for account in operators:
-            has_role = call(timelock, "hasRole(address,bytes32,address)(bool)", diamond, role_id, account)
-            assert has_role == str(account == expected).lower(), f"unexpected {role} permission"
-    print("5757 registration passed: adapter, CTM, batch zero, DA and separate operators")
+        assert call(timelock, "getRoleMemberCount(address,bytes32)(uint256)", diamond, role_id) == "1", role
+        assert call(timelock, "hasRole(address,bytes32,address)(bool)", diamond, role_id, expected) == "true", role
+    print("5757 registration passed: adapter, CTM, batch zero, DA, finalized chain admin and validator roles")
 
 
 def main():

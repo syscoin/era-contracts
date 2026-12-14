@@ -121,8 +121,23 @@ It must be the approved CREATE deployment on chain 57.
    and `validator_sender_operator_execute` three distinct nonzero addresses.
    Use the registered proof submitter for the prove role. An assignment or
    payout does not grant a worker the right to submit directly.
-   `RegisterZKChain.run(ctm, 5757)` checks the CTM version, adapter and batch zero
-   before registration. It sets the allowed DA pair before handing off the admin role.
+   Set `chain.validator_sender_operator_eth` to the approved nonzero operator
+   for precommit, revert and upgrade.
+   Only the commit, prove and execute addresses are checked for distinctness.
+   `RegisterZKChain.run(ctm, 5757)` checks the CTM version, adapter and batch zero,
+   sets the DA pair and nominates the chain admin. The deployer remains admin
+   until acceptance.
+3. From `script-out/output-register-zk-chain.toml`, check `diamond_proxy_addr`
+   and `chain_admin_addr` against the approved addresses. Confirm `getAdmin()`
+   is the deployer and `getPendingAdmin()` is `chain_admin_addr` on the diamond.
+   Check that the nominated contract's `owner()` equals `owner_address`. Have that owner call
+   `ChainAdminOwnable.multicall([(diamond_proxy_addr, 0, acceptAdminCalldata)], true)`
+   on `chain_admin_addr`, using `cast calldata 'acceptAdmin()'` for the inner call.
+   The earlier Bridgehub acceptance targets a different contract.
+   At an authenticated finalized block after acceptance, require the diamond's
+   `getAdmin()` to equal `chain_admin_addr` and `getPendingAdmin()` to be zero.
+   Verify that ValidatorTimelock reports the chain admin as the default admin
+   and all six operator roles match the approved addresses on this diamond.
 
 ## Check the registered upgrade
 
