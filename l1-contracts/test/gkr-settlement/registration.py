@@ -152,7 +152,32 @@ def register(l1, env, node, pins, creation):
         role_id = call(timelock, f"{role}_ROLE()(bytes32)")
         assert call(timelock, "getRoleMemberCount(address,bytes32)(uint256)", diamond, role_id) == "1", role
         assert call(timelock, "hasRole(address,bytes32,address)(bool)", diamond, role_id, expected) == "true", role
-    print("5757 registration passed: adapter, CTM, batch zero, DA, finalized chain admin and validator roles")
+
+    # The direct priority guard reads absolute indices. Check live requests and the absent next slot.
+    assert call(diamond, "getPriorityTreeHeight()(uint256)") == "0"
+    assert call(diamond, "getTotalPriorityTxs()(uint256)") == "0"
+    assert call(diamond, "getPriorityTransactionTimestamp(uint256)(uint256)", "0") == "0"
+    unpause = run("cast", "calldata", "unpauseDeposits()")
+    send(owner, chain_admin, "multicall((address,uint256,bytes)[],bool)", f"[({diamond},0,{unpause})]", "true")
+    gas, price, pubdata = "3000000", "10000000000", "800"
+    cost = int(call(bridge, "l2TransactionBaseCost(uint256,uint256,uint256,uint256)(uint256)",
+                    edge, price, gas, pubdata).split()[0])
+    prior = []
+    for i in range(3):
+        request = f"({edge},{cost},{executor},0,0x,{gas},{pubdata},[],{owner})"
+        receipt = send(owner, bridge,
+                       "requestL2TransactionDirect((uint256,uint256,address,uint256,bytes,uint256,uint256,bytes[],address))",
+                       request, "--gas-price", price, "--value", str(cost))
+        header = json.loads(run("cast", "block", receipt["blockNumber"], "--json"))
+        assert header["hash"] == receipt["blockHash"]
+        prior.append(int(header["timestamp"], 16))
+        block = receipt["blockNumber"]
+        assert int(call(diamond, "getTotalPriorityTxs()(uint256)")) == i + 1
+        assert int(call(diamond, "getPriorityTreeHeight()(uint256)")) == i.bit_length()
+        for index, expected in enumerate([*prior, 0]):
+            actual = call(diamond, "getPriorityTransactionTimestamp(uint256)(uint256)", str(index))
+            assert int(actual.split()[0]) == expected
+    print("5757 registration passed: adapter, CTM, batch zero, DA, finalized chain admin, roles and priority requests")
 
 
 def main():

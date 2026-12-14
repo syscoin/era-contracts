@@ -1271,13 +1271,13 @@
   },
   {
     "contractName": "l1-contracts/GettersFacet",
-    "zkBytecodeHash": "0x010001c3185ee614a0b7d955e5ca9cfad68c5e9e8ffff153ce53013baf24450c",
+    "zkBytecodeHash": "0x010001cf01c7293b88f83d0415864382cb8393e0c35a0f3d7eb94864420d70df",
     "zkBytecodePath": "/l1-contracts/zkout/Getters.sol/GettersFacet.json",
-    "evmBytecodeHash": "0x099236b77932977c02fa6970fd282d3d24a8eead8579bb872becbde89b81b536",
+    "evmBytecodeHash": "0xf4a0e4034f1707eb6fdd02b4c24ad642addd5112a1c81776a1be11fa6a706f63",
     "evmBytecodePath": "/l1-contracts/out/Getters.sol/GettersFacet.json",
-    "evmDeployedBytecodeHash": "0xc0518a0ada57e0e61c7575e8f716baef3eda45870a9d791845dd29c479c250dd",
-    "evmDeployedBytecodeBlakeHash": "0xb66fce55133f7a85657960664c5967d0a242e697e0e8182d23646629224173d4",
-    "evmDeployedBytecodeLength": 5231
+    "evmDeployedBytecodeHash": "0xdd8c145fcdac27a936bad5f020e7737e24ca811871bbb28a8634f23e37e880b1",
+    "evmDeployedBytecodeBlakeHash": "0x2cd158fac09beac9b19f155dde9c40d6119b5978c567f15793f6e4f26872baf5",
+    "evmDeployedBytecodeLength": 5320
   },
   {
     "contractName": "l1-contracts/Governance",

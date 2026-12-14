@@ -35,4 +35,8 @@ python3 l1-contracts/test/gkr-settlement/registration.py \
 The test builds L1 and DA contracts offline in a temporary workspace. It runs
 the deployment and registration scripts against its own loopback Anvil, then
 checks the verifier, CTM, batch zero, DA pair and separate operator permissions.
+It queues three priority requests through Bridgehub. At each inclusion block it
+checks the deployed facet's tree height and compares request timestamps with
+the corresponding block headers. The two reads live on the facet because
+changing the shared interface changes bytecode pinned by the genesis check.
 The test stops before batch publication and proof verification.
