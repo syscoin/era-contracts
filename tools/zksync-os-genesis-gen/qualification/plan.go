@@ -30,7 +30,7 @@ const (
 	edgeChainID       = 5757
 	libertyBlock      = 975316
 	nevmGenesis       = "0x2112327cad6deec6ada8bd7e5d33d263b57742a8495f3b641faa326b55b1c666"
-	profileSHA256     = "bea4fca793f58a50470559a154d78d921e9adb428c6011b1319cf2522e43d77a"
+	profileSHA256     = "61adad0339ce7b8ca09e5c22346992c90a78e662a9d631d81e1df5a74e21fa51"
 	adapterSHA256     = "c1564e7e7f4d3044b1046d92fe64ec61823b809568515b937d4fd7cf24738e66"
 	adapterRuntime    = "0x4742e9adc10ebb8e2a623c19c8b922a45c3774d3a6e79c9543963178ca79dc38"
 )
