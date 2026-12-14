@@ -20,6 +20,29 @@ contract SyscoinDirect5757Test is Test {
         this.checkHashes(new bytes(11 * 32));
     }
 
+    function operators(address _commit, address _prove, address _execute) external pure {
+        SyscoinDirect5757.checkOperators(_commit, _prove, _execute);
+    }
+
+    function testRequiresSplitOperators() public {
+        address a = address(1);
+        address b = address(2);
+        address c = address(3);
+        this.operators(a, b, c);
+        vm.expectRevert("5757 missing operator");
+        this.operators(address(0), b, c);
+        vm.expectRevert("5757 missing operator");
+        this.operators(a, address(0), c);
+        vm.expectRevert("5757 missing operator");
+        this.operators(a, b, address(0));
+        vm.expectRevert("5757 duplicate operator");
+        this.operators(a, a, c);
+        vm.expectRevert("5757 duplicate operator");
+        this.operators(a, b, a);
+        vm.expectRevert("5757 duplicate operator");
+        this.operators(a, b, b);
+    }
+
     function testRejectsOtherSettlementChain() public {
         vm.chainId(5700);
         vm.expectRevert("5757 requires NEVM 57");

@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {SYSCOIN_MAINNET_CHAIN_ID} from "contracts/common/Syscoin.sol";
+import {SYSCOIN_MAINNET_CHAIN_ID, ZKSYS_PROTOCOL_VERSION} from "contracts/common/SyscoinConfig.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {ChainTypeManagerBase} from "contracts/state-transition/ChainTypeManagerBase.sol";
 import {IVerifier} from "contracts/state-transition/chain-interfaces/IVerifier.sol";
 
 library SyscoinDirect5757 {
     Vm private constant VM = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
-    uint256 internal constant CHAIN_ID = 5757;
-    uint256 internal constant PROTOCOL_VERSION = (33 << 32) + 2;
     string private constant GENESIS_PATH = "../configs/genesis/zksync-os/syscoin-direct-5757.json";
 
     // Keep the profile digest in sync with the offline CREATE planner. A verification key alone
@@ -38,7 +36,7 @@ library SyscoinDirect5757 {
     function checkCTM(ChainTypeManagerBase _ctm, address _adapter) internal view {
         string memory pins = checkAdapter(_adapter);
         uint256 version = _ctm.protocolVersion();
-        require(_ctm.isZKsyncOS() && version == PROTOCOL_VERSION, "5757 protocol");
+        require(_ctm.isZKsyncOS() && version == ZKSYS_PROTOCOL_VERSION, "5757 protocol");
         require(_ctm.protocolVersionVerifier(version) == _adapter, "5757 CTM adapter");
         require(_ctm.storedBatchZero() == VM.parseJsonBytes32(pins, ".stored_batch_zero_hash"), "5757 batch zero");
     }
@@ -50,6 +48,12 @@ library SyscoinDirect5757 {
             sha256(_hashes) == 0x4d622b0087f946bffd00e05c7c94fbb52a798cdc6fb772a098a18558cc7488c4,
             "5757 genesis runtime mismatch"
         );
+    }
+
+    // The server signs commit, prove and execute independently. Never fall back to the ETH operator.
+    function checkOperators(address _commit, address _prove, address _execute) internal pure {
+        require(_commit != address(0) && _prove != address(0) && _execute != address(0), "5757 missing operator");
+        require(_commit != _prove && _commit != _execute && _prove != _execute, "5757 duplicate operator");
     }
 
     function checkDA(address _validator) internal view {

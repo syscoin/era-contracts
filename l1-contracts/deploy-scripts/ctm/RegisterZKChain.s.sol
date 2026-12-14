@@ -38,6 +38,7 @@ import {Call} from "contracts/governance/Common.sol";
 import {SyscoinDirect5757} from "./SyscoinDirect5757.sol";
 import {IRollupDAManager} from "../interfaces/IRollupDAManager.sol";
 import {ETH_TOKEN_ADDRESS, L2DACommitmentScheme} from "contracts/common/Config.sol";
+import {ZKSYS_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
 import {ZkChainAddresses, CoreDeployedAddresses} from "../utils/Types.sol";
 import {IRegisterZKChain, RegisterZKChainConfig} from "contracts/script-interfaces/IRegisterZKChain.sol";
 import {GetDiamondCutData} from "../utils/GetDiamondCutData.sol";
@@ -186,48 +187,45 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
         config.ownerAddress = toml.readAddress("$.owner_address");
 
         config.chainChainId = chainChainId;
-        config.baseTokenGasPriceMultiplierNominator = uint128(
-            toml.readUint("$.chain.base_token_gas_price_multiplier_nominator")
-        );
-        config.baseTokenGasPriceMultiplierDenominator = uint128(
-            toml.readUint("$.chain.base_token_gas_price_multiplier_denominator")
-        );
+        uint256 nominator = toml.readUint("$.chain.base_token_gas_price_multiplier_nominator");
+        uint256 denominator = toml.readUint("$.chain.base_token_gas_price_multiplier_denominator");
+        config.baseTokenGasPriceMultiplierNominator = uint128(nominator);
+        config.baseTokenGasPriceMultiplierDenominator = uint128(denominator);
         config.baseToken = toml.readAddress("$.chain.base_token_addr");
         config.governanceSecurityCouncilAddress = toml.readAddress("$.chain.governance_security_council_address");
         config.governanceMinDelay = uint256(toml.readUint("$.chain.governance_min_delay"));
         config.bridgehubCreateNewChainSalt = toml.readUint("$.chain.bridgehub_create_new_chain_salt");
         config.validiumMode = toml.readBool("$.chain.validium_mode");
+        config.validatorSenderOperatorEth = toml.readAddress("$.chain.validator_sender_operator_eth");
+        config.validatorSenderOperatorBlobsEth = toml.readAddress("$.chain.validator_sender_operator_blobs_eth");
+        config.validatorSenderOperatorProve = toml.readAddressOr("$.chain.validator_sender_operator_prove", address(0));
+        config.validatorSenderOperatorExecute = toml.readAddressOr(
+            "$.chain.validator_sender_operator_execute",
+            address(0)
+        );
+
         if (
-            chainChainId == SyscoinDirect5757.CHAIN_ID ||
+            chainChainId == ZKSYS_CHAIN_ID ||
             toml.keyExists("$.syscoin_5757_adapter") ||
             toml.keyExists("$.chain.syscoin_5757_da_validator")
         ) {
             require(
-                chainChainId == SyscoinDirect5757.CHAIN_ID &&
+                chainChainId == ZKSYS_CHAIN_ID &&
                     toml.readUintOr("$.chain.chain_chain_id", chainChainId) == chainChainId,
                 "5757 chain ID"
             );
             require(config.baseToken == ETH_TOKEN_ADDRESS && !config.validiumMode, "5757 requires native SYS rollup");
+            // Native SYS settles at par. Check the TOML values before any uint128 truncation.
+            require(nominator == 1 && denominator == 1, "5757 SYS multiplier");
+            SyscoinDirect5757.checkOperators(
+                config.validatorSenderOperatorBlobsEth,
+                config.validatorSenderOperatorProve,
+                config.validatorSenderOperatorExecute
+            );
             SyscoinDirect5757.checkCTM(chainTypeManager, toml.readAddress("$.syscoin_5757_adapter"));
             syscoin5757Validator = toml.readAddress("$.chain.syscoin_5757_da_validator");
             SyscoinDirect5757.checkDA(syscoin5757Validator);
         }
-        config.validatorSenderOperatorEth = toml.readAddress("$.chain.validator_sender_operator_eth");
-        config.validatorSenderOperatorBlobsEth = toml.readAddress("$.chain.validator_sender_operator_blobs_eth");
-
-        // These were added to zkstack tool recently (9th Sept 2025).
-        // So doing this for backwards compatibility.
-        if (vm.keyExistsToml(toml, "$.chain.validator_sender_operator_prove")) {
-            config.validatorSenderOperatorProve = toml.readAddress("$.chain.validator_sender_operator_prove");
-        } else {
-            config.validatorSenderOperatorProve = address(0);
-        }
-        if (vm.keyExistsToml(toml, "$.chain.validator_sender_operator_execute")) {
-            config.validatorSenderOperatorExecute = toml.readAddress("$.chain.validator_sender_operator_execute");
-        } else {
-            config.validatorSenderOperatorExecute = address(0);
-        }
-
         if (vm.keyExistsToml(toml, "$.initialize_legacy_bridge")) {
             config.initializeLegacyBridge = toml.readBool("$.initialize_legacy_bridge");
         }
@@ -482,7 +480,7 @@ contract RegisterZKChainScript is Create2FactoryUtils, IRegisterZKChain {
         IZKChain zkChain = IZKChain(output.diamondProxy);
 
         vm.startBroadcast(getDeployerAddress());
-        if (config.chainChainId == SyscoinDirect5757.CHAIN_ID) {
+        if (config.chainChainId == ZKSYS_CHAIN_ID) {
             L2DACommitmentScheme scheme = L2DACommitmentScheme.SYSCOIN_PODA;
             IRollupDAManager manager = IRollupDAManager(zkChain.getRollupDAManager());
             require(manager.isAllowedDAConfiguration(syscoin5757Validator, scheme), "5757 DA pair");

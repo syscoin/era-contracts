@@ -19,3 +19,20 @@ integration tests.
 
 See [direct settlement](../../../protocol-docs/zksys-settlement.md) and the
 [offline deployment planner](../../../tools/zksync-os-genesis-gen/qualification/README.md).
+
+## Direct 5757 registration
+
+Start with the [qualified genesis](../../../tools/zksync-os-genesis-gen/qualification/README.md#reproduce-the-registration-inputs)
+and the isolated adapter above. Initialize the pinned submodules and install
+the L1 dependencies, including `blakejs`. Use Python 3.11+, Node.js and Foundry.
+Put Solidity 0.8.28 on `PATH` or set `ERA_SOLC` to the compiler's absolute path.
+
+```bash
+python3 l1-contracts/test/gkr-settlement/registration.py \
+  /tmp/genesis-5757.json /tmp/native-adapter/adapter.json
+```
+
+The test builds L1 and DA contracts offline in a temporary workspace. It runs
+the deployment and registration scripts against its own loopback Anvil, then
+checks the verifier, CTM, batch zero, DA pair and separate operator permissions.
+The test stops before batch publication and proof verification.

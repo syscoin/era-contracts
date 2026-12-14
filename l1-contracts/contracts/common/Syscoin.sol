@@ -3,9 +3,7 @@ pragma solidity 0.8.28;
 
 import {MAINNET_CHAIN_ID} from "./Config.sol";
 import {TokenMetadata} from "./Messaging.sol";
-
-uint256 constant SYSCOIN_MAINNET_CHAIN_ID = 57;
-uint256 constant SYSCOIN_TANENBAUM_CHAIN_ID = 5700;
+import {SYSCOIN_MAINNET_CHAIN_ID, SYSCOIN_TANENBAUM_CHAIN_ID} from "./SyscoinConfig.sol";
 
 /// @notice Shares the production commit window and test-verifier restrictions across settlement networks.
 function isSettlementMainnet(uint256 _chainId) pure returns (bool) {

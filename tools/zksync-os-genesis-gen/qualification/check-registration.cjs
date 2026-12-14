@@ -74,6 +74,7 @@ for (const [i, name] of names.entries()) {
 const token = u.hexZeroPad('0x01', 20);
 const asset = u.keccak256(abi.encode(['uint256', 'uint256', 'address'], [57, 0x10004, token]));
 const zero = u.hexZeroPad('0x', 20);
+assert.equal(fields[19], zero, 'test-only forced beacon');
 assert.equal(extra, abi.encode(['tuple(address,address,address,(string,string,uint8),(bytes32,uint256,address))'],
     [[zero, zero, token, ['Syscoin', 'SYS', 18], [asset, 57, token]]]));
 console.log(JSON.stringify(log));

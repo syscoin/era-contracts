@@ -115,12 +115,18 @@ It must be the approved CREATE deployment on chain 57.
    `chain.syscoin_5757_da_validator` from `deployed_addresses.blobs_zksync_os_l1_da_validator_addr`
    in `script-out/output-deploy-ctm.toml`. Use the native token sentinel
    `0x0000000000000000000000000000000000000001` and `validium_mode = false`.
+   Set both `base_token_gas_price_multiplier_nominator` and
+   `base_token_gas_price_multiplier_denominator` to 1. Under `[chain]`, give
+   `validator_sender_operator_blobs_eth` (commit), `validator_sender_operator_prove`
+   and `validator_sender_operator_execute` three distinct nonzero addresses.
+   Use the registered proof submitter for the prove role. An assignment or
+   payout does not grant a worker the right to submit directly.
    `RegisterZKChain.run(ctm, 5757)` checks the CTM version, adapter and batch zero
    before registration. It sets the allowed DA pair before handing off the admin role.
 
 ## Check the registered upgrade
 
-Use the successful registration receipt from an authenticated, finalized NEVM block. At that block, confirm the approved Bridgehub and CTM registered the same diamond for 5757. Read `getL2SystemContractsUpgradeTxHash()` from the diamond and check `storedBatchHash(0)`, the adapter runtime and its verification key against the profile. Supply the block hash, diamond and upgrade hash from those independent reads. The offline checker uses the L1 package's ethers v5 dependency and the compiled artifacts. It checks the emitted transaction, empty factory dependencies, native SYS origin and metadata, and all ten implementation and proxy records against genesis. It cannot establish receipt inclusion or finality.
+Use the successful registration receipt from an authenticated, finalized NEVM block. At that block, confirm the approved Bridgehub and CTM registered the same diamond for 5757. Read `getL2SystemContractsUpgradeTxHash()` from the diamond and check `storedBatchHash(0)`, the adapter runtime and its verification key against the profile. Supply the block hash, diamond and upgrade hash from those independent reads. The offline checker uses the L1 package's ethers v5 dependency and the compiled artifacts. It checks the emitted transaction, empty factory dependencies, a zero test-only beacon, native SYS origin and metadata, and all ten implementation and proxy records against genesis. It cannot establish receipt inclusion or finality.
 
 ```bash
 node "$QUAL/check-registration.cjs" "$GENESIS" "$RECEIPT" "$BLOCK_HASH" "$DIAMOND" "$UPGRADE_HASH" > GenesisUpgrade.json

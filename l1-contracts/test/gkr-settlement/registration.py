@@ -1,0 +1,178 @@
+"""Exercise the direct 5757 deployment scripts on a new, private Anvil chain."""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+PROFILE = Path("tools/zksync-os-genesis-gen/qualification/5757-v33.2.json")
+NEVM_CHAIN = 57
+GENESIS = Path("configs/genesis/zksync-os/syscoin-direct-5757.json")
+CONFIG = ROOT / "l1-contracts/test/anvil-interop/config"
+
+
+def stage(root, genesis):
+    # Preserve the source paths used in compiler metadata without bringing over deployment state.
+    for path in ("lib", "system-contracts/contracts", "l2-contracts/contracts", "da-contracts/contracts",
+                 "da-contracts/lib", "l1-contracts/lib", "l1-contracts/contracts", "l1-contracts/deploy-scripts"):
+        shutil.copytree(ROOT / path, root / path, symlinks=True,
+                        ignore=shutil.ignore_patterns(".git", "node_modules"))
+    for path in (PROFILE, "da-contracts/foundry.toml", "l1-contracts/foundry.toml", "l1-contracts/remappings.txt",
+                 "l1-contracts/scripts/blake2s256.js"):
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / path, root / path)
+    (root / GENESIS).parent.mkdir(parents=True)
+    (root / GENESIS).write_bytes(genesis)
+    for directory in ("script-config", "script-out"):
+        (root / "l1-contracts" / directory).mkdir()
+
+
+def register(l1, env, node, pins, creation):
+    def run(*args):
+        assert node.poll() is None, "private Anvil exited"
+        result = subprocess.run(args, cwd=l1, env=env, timeout=120, text=True, capture_output=True)
+        if result.returncode:
+            raise RuntimeError(f"{args[1]} failed: {result.stderr[-1200:]}")
+        return result.stdout.strip()
+
+    def invoke(script, sig, *args):
+        run("forge", "script", "--offline", "--rpc-url", env["ETH_RPC_URL"], "--unlocked",
+            "--sender", owner, "--broadcast", "--slow", "--legacy", "--ffi", "--non-interactive",
+            "deploy-scripts/" + script, "--sig", sig, *args)
+
+    def send(sender, *args):
+        receipt = json.loads(run("cast", "send", "--legacy", "--json", "--unlocked", "--from", sender, *args))
+        assert int(receipt["status"], 16) == 1
+        return receipt
+
+    def call(target, sig, *args):
+        return run("cast", "call", target, sig, *args).lower()
+
+    def output(name):
+        return tomllib.loads((l1 / "script-out" / f"output-{name}.toml").read_text())
+
+    assert "anvil" in run("cast", "rpc", "web3_clientVersion").lower()
+    assert int(run("cast", "chain-id")) == pins["settlement_chain_id"] == NEVM_CHAIN
+    assert run("cast", "block-number") == "0"
+    owner, prover, executor = json.loads(run("cast", "rpc", "eth_accounts"))[:3]
+    run("cast", "rpc", "anvil_setBlockTimestampInterval", "5")
+    adapter = send(prover, "--create", creation + pins["recursion_hash"][2:])["contractAddress"]
+    runtime = run("cast", "keccak", run("cast", "code", adapter))
+    assert runtime == pins["adapter_runtime_keccak256"], "wrong adapter runtime"
+    assert call(adapter, "verificationKeyHash()(bytes32)") == pins["verification_key_hash"]
+    assert call(adapter, "RECURSION_HASH()(bytes32)") == pins["recursion_hash"]
+
+    def deployment(name):
+        template = (CONFIG / f"{name}-deployment.toml").read_text()
+        return template.replace("testnet_verifier = true", "testnet_verifier = false")
+
+    cfg = l1 / "script-config"
+    (cfg / "config-deploy-l1.toml").write_text(deployment("l1"))
+    invoke("ecosystem/DeployL1CoreContracts.s.sol:DeployL1CoreContractsScript", "run()")
+    core = output("deploy-l1")["deployed_addresses"]
+    bridge = core["bridgehub"]["bridgehub_proxy_addr"]
+    admin, governance = core["chain_admin"], core["governance_addr"]
+    header = f'syscoin_5757_adapter = "{adapter}"\n'
+    (cfg / "config-deploy-ctm.toml").write_text(header + deployment("ctm"))
+    invoke("ctm/DeployCTM.s.sol:DeployCTMScript", "runWithBridgehub(address,bool)", bridge, "false")
+    result = output("deploy-ctm")
+    addresses = result["deployed_addresses"]
+    ctm = addresses["state_transition"]["state_transition_proxy_addr"]
+    da = addresses["blobs_zksync_os_l1_da_validator_addr"]
+    assert addresses["state_transition"]["verifier_addr"].lower() == adapter
+    version = call(ctm, "protocolVersion()")
+    assert call(ctm, "protocolVersionVerifier(uint256)(address)", version) == adapter
+    assert result["chain_creation_params"]["genesis_root"] == pins["genesis_state_commitment"]
+
+    # Exercise the actual two-step ownership handoff before registering the CTM.
+    targets = [bridge, core["bridges"]["shared_bridge_proxy_addr"],
+               core["bridgehub"]["ctm_deployment_tracker_proxy_addr"]]
+    accept = run("cast", "calldata", "acceptOwnership()")
+    calls = [f"({t},0,{accept})" for t in targets if call(t, "owner()(address)") != governance.lower()]
+    if calls:
+        zero = "0x" + "00" * 32
+        op = f"([{','.join(calls)}],{zero},{zero})"
+        send(owner, governance, "scheduleTransparent(((address,uint256,bytes)[],bytes32,bytes32),uint256)", op, "0")
+        send(owner, governance, "execute(((address,uint256,bytes)[],bytes32,bytes32))", op)
+    invoke("ecosystem/RegisterCTM.s.sol:RegisterCTM", "registerCTM(address,address,bool)", bridge, ctm, "true")
+    accept = run("cast", "calldata", "acceptAdmin()")
+    send(owner, admin, "multicall((address,uint256,bytes)[],bool)", f"[({bridge},0,{accept})]", "true")
+
+    edge = str(pins["edge_chain_id"])
+    chain = (CONFIG / "chain-10.toml").read_text().replace("chain_chain_id = 10", f"chain_chain_id = {edge}")
+    chain = chain.replace("bridgehub_create_new_chain_salt = 10000000", f"bridgehub_create_new_chain_salt = {edge}000")
+    (cfg / "register-zk-chain.toml").write_text(
+        header + chain + f'\nvalidator_sender_operator_prove = "{prover}"\n'
+        f'validator_sender_operator_execute = "{executor}"\nsyscoin_5757_da_validator = "{da}"\n')
+    invoke("ctm/RegisterZKChain.s.sol:RegisterZKChainScript", "run(address,uint256)", ctm, edge)
+    diamond = output("register-zk-chain")["diamond_proxy_addr"]
+    assert call(bridge, "getZKChain(uint256)(address)", edge) == diamond.lower()
+    assert call(diamond, "getChainId()(uint256)") == edge
+    assert call(diamond, "getChainTypeManager()(address)") == ctm.lower()
+    assert call(diamond, "getVerifier()(address)") == adapter
+    assert call(diamond, "storedBatchHash(uint256)(bytes32)", "0") == pins["stored_batch_zero_hash"]
+    manager = addresses["l1_rollup_da_manager"]
+    scheme = str(pins["da_commitment_scheme"])
+    assert call(diamond, "getRollupDAManager()(address)") == manager.lower()
+    assert call(manager, "isPairAllowed(address,uint8)(bool)", da, scheme) == "true"
+    assert call(diamond, "getDAValidatorPair()") == run("cast", "abi-encode", "pair(address,uint8)", da, scheme)
+    events = json.loads(run("cast", "logs", "--json", "--from-block", "0", "--address", diamond,
+                            "NewL1DAValidator(address,address)"))
+    assert len(events) == 1 and events[0]["topics"][2].endswith(da[2:].lower())
+    timelock = addresses["validator_timelock_addr"]
+    operators = (owner, prover, executor)
+    for role, expected in zip(("COMMITTER", "PROVER", "EXECUTOR"), operators):
+        role_id = call(timelock, f"{role}_ROLE()(bytes32)")
+        for account in operators:
+            has_role = call(timelock, "hasRole(address,bytes32,address)(bool)", diamond, role_id, account)
+            assert has_role == str(account == expected).lower(), f"unexpected {role} permission"
+    print("5757 registration passed: adapter, CTM, batch zero, DA and separate operators")
+
+
+def main():
+    if not __debug__ or len(sys.argv) != 3:
+        sys.exit("Usage: python3 registration.py GENESIS_JSON ADAPTER_JSON (assertions required)")
+    pins = json.loads((ROOT / PROFILE).read_bytes())
+    assert pins["edge_chain_id"] == 5757 and pins["da_commitment_scheme"] == 5
+    genesis = Path(sys.argv[1]).read_bytes()
+    assert hashlib.sha256(genesis).hexdigest() == pins["genesis_sha256"], "wrong 5757 genesis"
+    creation = json.loads(Path(sys.argv[2]).read_bytes())["bytecode"]["object"]
+    with tempfile.TemporaryDirectory(prefix="era-registration-") as tmp, tempfile.TemporaryFile() as log:
+        root = Path(tmp)
+        l1 = root / "l1-contracts"
+        stage(root, genesis)
+        # Never inherit RPC, signer or broadcast settings from the caller.
+        env = dict(PATH=os.environ["PATH"], HOME=tmp, TMPDIR=tmp, RAYON_NUM_THREADS="2",
+                   NODE_PATH=os.pathsep.join(str(ROOT / d) for d in ("node_modules", "l1-contracts/node_modules")),
+                   FOUNDRY_PROFILE="syscoin-direct-5757", FOUNDRY_OFFLINE="true",
+                   FOUNDRY_SOLC=os.environ.get("ERA_SOLC") or shutil.which("solc") or "0.8.28")
+        for folder, profile in ((root / "da-contracts", "default"), (l1, env["FOUNDRY_PROFILE"])):
+            subprocess.run(["forge", "build", "--offline", "--quiet", "contracts"], cwd=folder,
+                           env={**env, "FOUNDRY_PROFILE": profile}, check=True, timeout=180)
+        anvil = ["anvil", "--host", "127.0.0.1", "--port", "0", "--threads", "1", "--no-cors",
+                 "--chain-id", str(NEVM_CHAIN), "--timestamp", "1733000000", "--gas-limit", "250000000",
+                 "--hardfork", "prague"]
+        with subprocess.Popen(anvil, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT) as node:
+            try:
+                for _ in range(100):
+                    match = re.search(rb"Listening on (127\.0\.0\.1:\d+)", os.pread(log.fileno(), 65536, 0))
+                    if match:
+                        env["ETH_RPC_URL"] = "http://" + match[1].decode()
+                        register(l1, env, node, pins, creation)
+                        return
+                    time.sleep(0.1)
+                raise TimeoutError("Anvil did not start")
+            finally:
+                node.terminate()
+
+
+if __name__ == "__main__":
+    main()
