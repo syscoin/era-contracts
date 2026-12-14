@@ -2,6 +2,11 @@
 pragma solidity 0.8.28;
 
 import {SYSCOIN_MAINNET_CHAIN_ID, ZKSYS_PROTOCOL_VERSION} from "contracts/common/SyscoinConfig.sol";
+import {
+    ZKSYS_PROFILE_SHA256,
+    ZKSYS_GENESIS_BYTECODES_SHA256,
+    ZKSYS_DA_VALIDATOR_CODEHASH
+} from "./SyscoinDeploymentConfig.sol";
 import {Vm} from "forge-std/Vm.sol";
 import {ChainTypeManagerBase} from "contracts/state-transition/ChainTypeManagerBase.sol";
 import {IVerifier} from "contracts/state-transition/chain-interfaces/IVerifier.sol";
@@ -15,10 +20,7 @@ library SyscoinDirect5757 {
     function checkAdapter(address _adapter) private view returns (string memory pins) {
         require(block.chainid == SYSCOIN_MAINNET_CHAIN_ID, "5757 requires NEVM 57");
         pins = VM.readFile("../tools/zksync-os-genesis-gen/qualification/5757-v33.2.json");
-        require(
-            sha256(bytes(pins)) == 0xd819d4348753fec288e3354d9bbede496e016c175a5587e07b478014cf70032f,
-            "5757 profile"
-        );
+        require(sha256(bytes(pins)) == ZKSYS_PROFILE_SHA256, "5757 profile");
         require(_adapter.codehash == VM.parseJsonBytes32(pins, ".adapter_runtime_keccak256"), "5757 adapter runtime");
         require(
             IVerifier(_adapter).verificationKeyHash() == VM.parseJsonBytes32(pins, ".verification_key_hash"),
@@ -44,10 +46,7 @@ library SyscoinDirect5757 {
     // Pin the ordered BLAKE2s hashes in DeployCTM, including the proxy. Compiler remappings
     // can change these runtimes even with identical Solidity sources.
     function checkBytecodes(bytes memory _hashes) internal pure {
-        require(
-            sha256(_hashes) == 0x4d622b0087f946bffd00e05c7c94fbb52a798cdc6fb772a098a18558cc7488c4,
-            "5757 genesis runtime mismatch"
-        );
+        require(sha256(_hashes) == ZKSYS_GENESIS_BYTECODES_SHA256, "5757 genesis runtime mismatch");
     }
 
     // The server signs commit, prove and execute independently. Never fall back to the ETH operator.
@@ -57,9 +56,6 @@ library SyscoinDirect5757 {
     }
 
     function checkDA(address _validator) internal view {
-        require(
-            _validator.codehash == 0xd95fb52bfeda364dfea70b4671663629bdaa7bc8b1aedc965e3729ec8d0b9b85,
-            "5757 DA validator"
-        );
+        require(_validator.codehash == ZKSYS_DA_VALIDATOR_CODEHASH, "5757 DA validator");
     }
 }
