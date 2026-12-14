@@ -3,23 +3,22 @@ pragma solidity 0.8.28;
 
 import {SYSCOIN_MAINNET_CHAIN_ID, ZKSYS_PROTOCOL_VERSION} from "contracts/common/SyscoinConfig.sol";
 import {
+    VM,
+    GENESIS_PATH,
+    PROFILE_PATH,
     ZKSYS_PROFILE_SHA256,
     ZKSYS_GENESIS_BYTECODES_SHA256,
     ZKSYS_DA_VALIDATOR_CODEHASH
 } from "./SyscoinDeploymentConfig.sol";
-import {Vm} from "forge-std/Vm.sol";
 import {ChainTypeManagerBase} from "contracts/state-transition/ChainTypeManagerBase.sol";
 import {IVerifier} from "contracts/state-transition/chain-interfaces/IVerifier.sol";
 
 library SyscoinDirect5757 {
-    Vm private constant VM = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
-    string private constant GENESIS_PATH = "../configs/genesis/zksync-os/syscoin-direct-5757.json";
-
     // Keep the profile digest in sync with the offline CREATE planner. A verification key alone
     // does not identify the code that implements verify().
     function checkAdapter(address _adapter) private view returns (string memory pins) {
         require(block.chainid == SYSCOIN_MAINNET_CHAIN_ID, "5757 requires NEVM 57");
-        pins = VM.readFile("../tools/zksync-os-genesis-gen/qualification/5757-v33.2.json");
+        pins = VM.readFile(PROFILE_PATH);
         require(sha256(bytes(pins)) == ZKSYS_PROFILE_SHA256, "5757 profile");
         require(_adapter.codehash == VM.parseJsonBytes32(pins, ".adapter_runtime_keccak256"), "5757 adapter runtime");
         require(
