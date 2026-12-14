@@ -123,12 +123,10 @@ def register(l1, env, node, pins, creation):
     assert call(diamond, "getChainId()(uint256)") == edge
     assert call(diamond, "getChainTypeManager()(address)") == ctm.lower()
     assert call(diamond, "getVerifier()(address)") == adapter
-    assert call(diamond, "storedBatchHash(uint256)(bytes32)", "0") == pins["stored_batch_zero_hash"]
     manager = addresses["l1_rollup_da_manager"]
     scheme = str(pins["da_commitment_scheme"])
     assert call(diamond, "getRollupDAManager()(address)") == manager.lower()
     assert call(manager, "isPairAllowed(address,uint8)(bool)", da, scheme) == "true"
-    assert call(diamond, "getDAValidatorPair()") == run("cast", "abi-encode", "pair(address,uint8)", da, scheme)
     events = json.loads(run("cast", "logs", "--json", "--from-block", "0", "--address", diamond,
                             "NewL1DAValidator(address,address)"))
     assert len(events) == 1 and events[0]["topics"][2].endswith(da[2:].lower())
@@ -142,6 +140,11 @@ def register(l1, env, node, pins, creation):
     run("cast", "rpc", "anvil_mine", "0x40")
     block = json.loads(run("cast", "block", "finalized", "--json"))["number"]
     assert int(block, 16) >= int(handoff["blockNumber"], 16)
+    # Server resolves the mapping, protocol, DA and batch zero at a single finalized block.
+    assert call(bridge, "getZKChain(uint256)(address)", edge) == diamond.lower()
+    assert call(diamond, "getProtocolVersion()") == version
+    assert call(diamond, "getDAValidatorPair()") == run("cast", "abi-encode", "pair(address,uint8)", da, scheme)
+    assert call(diamond, "storedBatchHash(uint256)(bytes32)", "0") == pins["stored_batch_zero_hash"]
     assert call(diamond, "getAdmin()(address)") == chain_admin
     assert call(diamond, "getPendingAdmin()(address)") == "0x" + "00" * 20
 
@@ -162,12 +165,22 @@ def register(l1, env, node, pins, creation):
     gas, price, pubdata = "3000000", "10000000000", "800"
     cost = int(call(bridge, "l2TransactionBaseCost(uint256,uint256,uint256,uint256)(uint256)",
                     edge, price, gas, pubdata).split()[0])
+    # Server consumes the canonical transaction nonce as the queue index in its IMailbox binding.
+    request_fields = ("(uint256,bytes32,uint64,(" + "uint256," * 10
+                      + "uint256[4],bytes,bytes,uint256[],bytes,bytes),bytes[])")
+    request_topic = run("cast", "keccak", "NewPriorityRequest" + request_fields)
     prior = []
     for i in range(3):
         request = f"({edge},{cost},{executor},0,0x,{gas},{pubdata},[],{owner})"
         receipt = send(owner, bridge,
                        "requestL2TransactionDirect((uint256,uint256,address,uint256,bytes,uint256,uint256,bytes[],address))",
                        request, "--gas-price", price, "--value", str(cost))
+        requests = [log for log in receipt["logs"]
+                    if log["address"].lower() == diamond.lower() and log["topics"] == [request_topic]]
+        assert len(requests) == 1, "expected one mailbox NewPriorityRequest"
+        tx_id, _, _, tx, _ = json.loads(run("cast", "abi-decode", "--json", "eventData()" + request_fields,
+                                         requests[0]["data"]))
+        assert int(tx_id) == int(tx[8]) == i, "priority ID and transaction nonce must match the queue index"
         header = json.loads(run("cast", "block", receipt["blockNumber"], "--json"))
         assert header["hash"] == receipt["blockHash"]
         prior.append(int(header["timestamp"], 16))
