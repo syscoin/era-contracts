@@ -16,7 +16,7 @@ library SyscoinDirect5757 {
         require(block.chainid == SYSCOIN_MAINNET_CHAIN_ID, "5757 requires NEVM 57");
         pins = VM.readFile("../tools/zksync-os-genesis-gen/qualification/5757-v33.2.json");
         require(
-            sha256(bytes(pins)) == 0x61adad0339ce7b8ca09e5c22346992c90a78e662a9d631d81e1df5a74e21fa51,
+            sha256(bytes(pins)) == 0xd819d4348753fec288e3354d9bbede496e016c175a5587e07b478014cf70032f,
             "5757 profile"
         );
         require(_adapter.codehash == VM.parseJsonBytes32(pins, ".adapter_runtime_keccak256"), "5757 adapter runtime");
