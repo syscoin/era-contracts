@@ -40,25 +40,31 @@ GUEST="$PWD/zksync_os/dist/canonical_frame_5757"
 
 Match both guest image digests. A different build may require a different
 recursion hash, adapter and receipt even for an identical statement.
-In the [Airbender checkout](https://github.com/syscoin/zksync-airbender) used for NC4 export,
-run the following with `TRUSTED` set to an absolute output file and `QUAL`
-set to Era's absolute `tools/zksync-os-genesis-gen/qualification` directory.
+The profile's `airbender` revision identifies Core's verifier. Build the worker
+from the [tested Airbender source](https://github.com/syscoin/zksync-airbender/commit/67bffedaff08edebcdde3543599a7cfdd96157d4),
+which also accumulates repeated addresses in the four-round SHA lookup.
+In that checkout, set `TRUSTED` to a new absolute output path and `QUAL` to
+Era's absolute `tools/zksync-os-genesis-gen/qualification` directory.
 
 ```bash
-test "$(git rev-parse HEAD)" = "$(jq -er .airbender "$QUAL/5757-v33.2.json")" || exit 1
+set -euo pipefail
+test "$(git rev-parse HEAD)" = "67bffedaff08edebcdde3543599a7cfdd96157d4"
+PROFILE="$QUAL/5757-v33.2.json"
 cargo build --locked --profile release-thin -p cli --features embedded_fsv
 export RUST_MIN_STACK=134217728
 CLI="$PWD/target/release-thin/cli"
 "$CLI" trusted-params --backend cpu --bin "$GUEST/app.bin" --text "$GUEST/app.text" \
   --target recursion-unified --soundness-mode ethproofs-soundcalc --nevm-recursion-hash --output "$TRUSTED"
+printf '%s  %s\n' "$(jq -er .trusted_params_sha256 "$PROFILE")" "$TRUSTED" | sha256sum --check -
 "$CLI" check-native-profile --backend cpu --trusted-params "$TRUSTED" \
-  --expected-recursion "$(jq -er .recursion_hash "$QUAL/5757-v33.2.json")"
+  --expected-recursion "$(jq -er .recursion_hash "$PROFILE")"
+sha256sum "$CLI" "$PROFILE"
 ```
 
-Match the trusted file digest and the NEVM recursion hash to the pins.
-Build the worker CLI from the Airbender revision pinned by Core. The earlier raw export has
-the same recursion identity but a different wire format. Pin the SHA-256
-of this qualification file in the worker and publisher.
+Supply the approved platform binary digest to the worker as `--cli-sha256`.
+Use the same profile SHA-256 for the worker and publisher. The recursion hash
+alone cannot distinguish the earlier raw exporter from NC4. Before release,
+repeat these checks and the two-batch proof run with the official binaries.
 
 The [prepaid vectors](../../../l1-contracts/test/gkr-settlement/README.md) start
 from synthetic token and tank allocations. They exercise proof verification
