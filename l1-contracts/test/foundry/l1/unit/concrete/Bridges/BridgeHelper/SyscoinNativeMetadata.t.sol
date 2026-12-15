@@ -4,7 +4,8 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {IL1Nullifier} from "contracts/bridge/interfaces/IL1Nullifier.sol";
 import {L1NativeTokenVault} from "contracts/bridge/ntv/L1NativeTokenVault.sol";
-import {ETH_TOKEN_ADDRESS} from "contracts/common/Config.sol";
+import {ETH_TOKEN_ADDRESS, MAINNET_CHAIN_ID} from "contracts/common/Config.sol";
+import {SYSCOIN_MAINNET_CHAIN_ID, SYSCOIN_TANENBAUM_CHAIN_ID, ZKSYS_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
 import {DataEncoding} from "contracts/common/libraries/DataEncoding.sol";
 import {ZKChainStorage} from "contracts/state-transition/chain-deps/ZKChainStorage.sol";
 import {ZKChainSpecificForceDeploymentsData} from "contracts/state-transition/l2-deps/IL2GenesisUpgrade.sol";
@@ -24,18 +25,18 @@ contract SyscoinNativeMetadataTest is Test, L1FixedForceDeploymentsHelper {
     }
 
     function test_Syscoin() public {
-        _check(57, "Syscoin", "SYS");
+        _check(SYSCOIN_MAINNET_CHAIN_ID, "Syscoin", "SYS");
     }
 
     function test_Tanenbaum() public {
-        _check(5700, "Tanenbaum Syscoin", "TSYS");
+        _check(SYSCOIN_TANENBAUM_CHAIN_ID, "Tanenbaum Syscoin", "TSYS");
     }
 
     function test_Ethereum() public {
-        _check(1, "Ether", "ETH");
-        bytes memory etherMetadata = nativeTokenVault.getERC20Getters(ETH_TOKEN_ADDRESS, 1);
-        vm.chainId(57);
-        assertEq(nativeTokenVault.getERC20Getters(ETH_TOKEN_ADDRESS, 1), etherMetadata);
+        _check(MAINNET_CHAIN_ID, "Ether", "ETH");
+        bytes memory etherMetadata = nativeTokenVault.getERC20Getters(ETH_TOKEN_ADDRESS, MAINNET_CHAIN_ID);
+        vm.chainId(SYSCOIN_MAINNET_CHAIN_ID);
+        assertEq(nativeTokenVault.getERC20Getters(ETH_TOKEN_ADDRESS, MAINNET_CHAIN_ID), etherMetadata);
     }
 
     function _check(uint256 _origin, string memory _name, string memory _symbol) private {
@@ -57,6 +58,6 @@ contract SyscoinNativeMetadataTest is Test, L1FixedForceDeploymentsHelper {
         assertEq(data.baseTokenMetadata.decimals, 18);
         assertEq(data.baseTokenBridgingData.originChainId, _origin);
         assertEq(data.baseTokenBridgingData.originToken, ETH_TOKEN_ADDRESS);
-        assertEq(L2UpgradeTxLib.buildChainSpecificForceDeploymentsData(address(this), 5757), encoded);
+        assertEq(L2UpgradeTxLib.buildChainSpecificForceDeploymentsData(address(this), ZKSYS_CHAIN_ID), encoded);
     }
 }

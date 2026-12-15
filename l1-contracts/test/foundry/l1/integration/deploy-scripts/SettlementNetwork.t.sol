@@ -2,6 +2,8 @@
 pragma solidity 0.8.28;
 
 import {Test, stdError} from "forge-std/Test.sol";
+import {MAINNET_CHAIN_ID} from "contracts/common/Config.sol";
+import {SYSCOIN_MAINNET_CHAIN_ID, SYSCOIN_TANENBAUM_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
 import {CommitterFacet} from "contracts/state-transition/chain-deps/facets/Committer.sol";
 import {IVerifier} from "contracts/state-transition/chain-interfaces/IVerifier.sol";
 import {IVerifierV2} from "contracts/state-transition/chain-interfaces/IVerifierV2.sol";
@@ -18,13 +20,13 @@ contract CommitWindow is CommitterFacet {
 
 contract SettlementNetworkTest is Test {
     function testProductionSettlement() public {
-        _checkMainnet(57);
-        _checkMainnet(1);
+        _checkMainnet(SYSCOIN_MAINNET_CHAIN_ID);
+        _checkMainnet(MAINNET_CHAIN_ID);
     }
 
     function _checkMainnet(uint256 _chainId) private {
         // A gateway can host the facet on a different chain than the settlement chain.
-        vm.chainId(5700);
+        vm.chainId(SYSCOIN_TANENBAUM_CHAIN_ID);
         assertEq(new CommitWindow(_chainId).window(), 3 days);
         vm.chainId(_chainId);
         vm.expectRevert(stdError.assertionError);
@@ -34,8 +36,8 @@ contract SettlementNetworkTest is Test {
     }
 
     function testTanenbaum() public {
-        vm.chainId(5700);
-        assertEq(new CommitWindow(5700).window(), 30 days);
+        vm.chainId(SYSCOIN_TANENBAUM_CHAIN_ID);
+        assertEq(new CommitWindow(SYSCOIN_TANENBAUM_CHAIN_ID).window(), 30 days);
         assertTrue(new ZKsyncOSTestnetVerifier(IVerifier(address(1))).IS_TESTNET_VERIFIER());
         assertTrue(new EraTestnetVerifier(IVerifierV2(address(2)), IVerifier(address(1))).IS_TESTNET_VERIFIER());
     }

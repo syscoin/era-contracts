@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {SYSCOIN_MAINNET_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
+import {SYSCOIN_MAINNET_CHAIN_ID, SYSCOIN_TANENBAUM_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
 import {PROFILE_PATH} from "deploy-scripts/ctm/SyscoinDeploymentConfig.sol";
 import {SyscoinDirect5757} from "deploy-scripts/ctm/SyscoinDirect5757.sol";
 import {ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
@@ -45,7 +45,7 @@ contract SyscoinDirect5757Test is Test {
     }
 
     function testRejectsOtherSettlementChain() public {
-        vm.chainId(5700);
+        vm.chainId(SYSCOIN_TANENBAUM_CHAIN_ID);
         vm.expectRevert("5757 requires NEVM 57");
         this.check(address(0));
     }
