@@ -2,9 +2,10 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
+import {SYSCOIN_MAINNET_CHAIN_ID} from "contracts/common/SyscoinConfig.sol";
+import {PROFILE_PATH} from "deploy-scripts/ctm/SyscoinDeploymentConfig.sol";
 import {SyscoinDirect5757} from "deploy-scripts/ctm/SyscoinDirect5757.sol";
 import {ZKsyncOSGkrVerifier} from "contracts/state-transition/verifiers/ZKsyncOSGkrVerifier.sol";
-import {RECURSION} from "foundry-test/l1/unit/concrete/state-transition/verifiers/GkrTestConstants.sol";
 
 contract SyscoinDirect5757Test is Test {
     function check(address _adapter) external view {
@@ -50,9 +51,11 @@ contract SyscoinDirect5757Test is Test {
     }
 
     function testRejectsDifferentRuntimeWithSameKey() public {
-        vm.chainId(57);
-        ZKsyncOSGkrVerifier adapter = new ZKsyncOSGkrVerifier(RECURSION);
-        bytes32 vk = adapter.verificationKeyHash();
+        vm.chainId(SYSCOIN_MAINNET_CHAIN_ID);
+        string memory pins = vm.readFile(PROFILE_PATH);
+        bytes32 vk = vm.parseJsonBytes32(pins, ".verification_key_hash");
+        ZKsyncOSGkrVerifier adapter = new ZKsyncOSGkrVerifier(vm.parseJsonBytes32(pins, ".recursion_hash"));
+        assertEq(adapter.verificationKeyHash(), vk);
         vm.etch(address(adapter), bytes.concat(address(adapter).code, hex"00"));
         assertEq(adapter.verificationKeyHash(), vk);
         vm.expectRevert("5757 adapter runtime");

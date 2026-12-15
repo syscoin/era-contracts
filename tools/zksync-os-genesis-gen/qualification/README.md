@@ -40,16 +40,14 @@ GUEST="$PWD/zksync_os/dist/canonical_frame_5757"
 
 Match both guest image digests. A different build may require a different
 recursion hash, adapter and receipt even for an identical statement.
-The profile's `airbender` revision identifies Core's verifier. Build the worker
-from the [tested Airbender source](https://github.com/syscoin/zksync-airbender/commit/67bffedaff08edebcdde3543599a7cfdd96157d4),
-which also accumulates repeated addresses in the four-round SHA lookup.
+Use the profile's `airbender` revision for both Core's verifier and the worker CLI.
 In that checkout, set `TRUSTED` to a new absolute output path and `QUAL` to
 Era's absolute `tools/zksync-os-genesis-gen/qualification` directory.
 
 ```bash
 set -euo pipefail
-test "$(git rev-parse HEAD)" = "67bffedaff08edebcdde3543599a7cfdd96157d4"
 PROFILE="$QUAL/5757-v33.2.json"
+test "$(git rev-parse HEAD)" = "$(jq -er .airbender "$PROFILE")"
 cargo build --locked --profile release-thin -p cli --features embedded_fsv
 export RUST_MIN_STACK=134217728
 CLI="$PWD/target/release-thin/cli"
