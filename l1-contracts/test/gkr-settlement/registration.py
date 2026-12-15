@@ -26,7 +26,9 @@ def stage(root, genesis):
                  "da-contracts/lib", "l1-contracts/lib", "l1-contracts/contracts", "l1-contracts/deploy-scripts"):
         shutil.copytree(config.ROOT / path, root / path, symlinks=True,
                         ignore=shutil.ignore_patterns(".git", "node_modules"))
-    for path in (config.PROFILE, "da-contracts/foundry.toml", "l1-contracts/foundry.toml", "l1-contracts/remappings.txt",
+    for path in (config.PROFILE, config.PROFILE.parent / "check-registration.cjs",
+                 config.PROFILE.parent / "registration-config.cjs",
+                 "da-contracts/foundry.toml", "l1-contracts/foundry.toml", "l1-contracts/remappings.txt",
                  "l1-contracts/scripts/blake2s256.js"):
         (root / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(config.ROOT / path, root / path)
@@ -34,6 +36,31 @@ def stage(root, genesis):
     (root / config.GENESIS).write_bytes(genesis)
     for directory in ("script-config", "script-out"):
         (root / "l1-contracts" / directory).mkdir()
+
+
+def check_upgrade(l1, env, run, diamond, finalized, upgrade_hash, tx_fields):
+    # The DA setter has a different receipt. Select the registration by its diamond event.
+    topic = run("cast", "keccak", f"GenesisUpgrade(address,{tx_fields},uint256,bytes[])")
+    [event] = json.loads(run("cast", "logs", "--json", "--from-block", "0", "--to-block", finalized,
+                             "--address", diamond, topic))
+    header = json.loads(run("cast", "block", event["blockNumber"], "--json"))
+    assert header["hash"] == event["blockHash"]
+    receipt = json.loads(run("cast", "rpc", "eth_getTransactionReceipt", event["transactionHash"]))
+    saved = l1 / "registration-receipt.json"
+    saved.write_text(json.dumps(receipt))
+    checker = l1.parent / config.PROFILE.parent / "check-registration.cjs"
+    command = ("node", checker, l1.parent / config.GENESIS, saved, header["hash"], diamond)
+    assert json.loads(run(*command, upgrade_hash)) == event
+
+    # Each negative must reach a checker assertion, including a separately read upgrade hash.
+    def reject(expected):
+        result = subprocess.run([*command, expected], cwd=l1, env=env, text=True, capture_output=True, timeout=30)
+        assert result.returncode == 1 and "ERR_ASSERTION" in result.stderr and not result.stdout
+
+    reject("0x" + bytes(32).hex())
+    receipt["transactionHash"] = header["hash"]
+    saved.write_text(json.dumps(receipt))
+    reject(upgrade_hash)
 
 
 def register(l1, env, node, pins, creation):
@@ -150,6 +177,10 @@ def register(l1, env, node, pins, creation):
     assert call(diamond, "getAdmin()(address)") == chain_admin
     assert call(diamond, "getPendingAdmin()(address)") == "0x" + "00" * 20
 
+    tx_fields = "(" + "uint256," * 10 + "uint256[4],bytes,bytes,uint256[],bytes,bytes)"
+    check_upgrade(l1, env, run, diamond, block, call(diamond, "getL2SystemContractsUpgradeTxHash()(bytes32)"),
+                  tx_fields)
+
     timelock = addresses["validator_timelock_addr"]
     roles = {"DEFAULT_ADMIN": chain_admin, "COMMITTER": owner, "PROVER": prover, "EXECUTOR": executor,
              "PRECOMMITTER": eth_operator, "REVERTER": eth_operator, "UPGRADER": eth_operator}
@@ -168,8 +199,7 @@ def register(l1, env, node, pins, creation):
     cost = int(call(bridge, "l2TransactionBaseCost(uint256,uint256,uint256,uint256)(uint256)",
                     edge, price, gas, pubdata).split()[0])
     # Server consumes the canonical transaction nonce as the queue index in its IMailbox binding.
-    request_fields = ("(uint256,bytes32,uint64,(" + "uint256," * 10
-                      + "uint256[4],bytes,bytes,uint256[],bytes,bytes),bytes[])")
+    request_fields = f"(uint256,bytes32,uint64,{tx_fields},bytes[])"
     request_topic = run("cast", "keccak", "NewPriorityRequest" + request_fields)
     prior = []
     for i in range(3):
@@ -192,7 +222,7 @@ def register(l1, env, node, pins, creation):
         for index, expected in enumerate([*prior, 0]):
             actual = call(diamond, "getPriorityTransactionTimestamp(uint256)(uint256)", str(index))
             assert int(actual.split()[0]) == expected
-    print("5757 registration passed: adapter, CTM, batch zero, DA, finalized chain admin, roles and priority requests")
+    print("5757 registration passed: adapter, CTM, upgrade receipt and two refusals, batch zero, DA, admin, roles and priority requests")
 
 
 def main():
