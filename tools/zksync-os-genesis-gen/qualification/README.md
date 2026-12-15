@@ -84,12 +84,12 @@ QUAL="$PWD/tools/zksync-os-genesis-gen/qualification"
 GKR_ARTIFACT_DIR="$ARTIFACTS" l1-contracts/test/gkr-settlement/verify.sh
 cd "$SYSGETH"
 test "$(git rev-parse HEAD)" = "$(jq -er .sysgeth "$QUAL/5757-v33.2.json")" || exit 1
-go run "$QUAL/plan.go" -profile "$QUAL/5757-v33.2.json" -genesis /tmp/genesis-5757.json \
+go run "$QUAL/plan.go" "$QUAL/config.go" -profile "$QUAL/5757-v33.2.json" -genesis /tmp/genesis-5757.json \
   -guest "$GUEST" -trusted "$TRUSTED" -artifacts "$ARTIFACTS" \
   -deployer 0x0000000000000000000000000000000000005757 -nonce 0
 ```
 
-The planner checks the exact profile bytes against the SHA-256 digest pinned in `plan.go`.
+The planner checks the exact profile bytes against the SHA-256 digest pinned in `config.go`.
 It uses an in-memory VM and a synthetic deployer. It checks the adapter constructor,
 runtime and key against the pinned profile. Changing the deployment nonce changes
 the address but leaves the runtime and key unchanged.

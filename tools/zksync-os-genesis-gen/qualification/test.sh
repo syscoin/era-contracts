@@ -32,7 +32,7 @@ reject 'requires a new --output-file' "${generate[@]}"
 reject 'os error 17' "${generate[@]}" --output-file "$genesis"
 [[ $(shasum -a 256 "$genesis" | cut -d' ' -f1) == "$(jq -er .genesis_sha256 "$pins")" ]]
 
-go -C "$1" build -o "$tmp/plan" "$qual/plan.go"
+go -C "$1" build -o "$tmp/plan" "$qual/plan.go" "$qual/config.go"
 plan=("$tmp/plan" -profile "$pins" -genesis "$genesis" -guest "$2" -trusted "$3"
       -artifacts "$4" -deployer 0x0000000000000000000000000000000000005757)
 reject 'unrecognized trusted parameters' "${plan[@]}" -nonce 0 -trusted "$pins"
@@ -48,8 +48,8 @@ reject 'adapter runtime mismatch' "${plan[@]}" -nonce 0 -profile "$tmp/wrong-pro
 jq '.da_commitment_scheme = 4' "$pins" > "$tmp/5757-v33.2.json"
 reject 'profile differs from planner release' "${plan[@]}" -nonce 0 -profile "$tmp/5757-v33.2.json"
 # Rebuilding beside a modified profile must not change the release pin.
-cp "$qual/plan.go" "$tmp/plan.go"
-go -C "$1" build -o "$tmp/rebuilt-plan" "$tmp/plan.go"
+cp "$qual/plan.go" "$qual/config.go" "$tmp/"
+go -C "$1" build -o "$tmp/rebuilt-plan" "$tmp/plan.go" "$tmp/config.go"
 reject 'profile differs from planner release' "$tmp/rebuilt-plan" "${plan[@]:1}" -nonce 0 -profile "$tmp/5757-v33.2.json"
 jq '.sysgeth = .os' "$pins" > "$tmp/wrong-source.json"
 reject 'profile differs from planner release' "${plan[@]}" -nonce 0 -profile "$tmp/wrong-source.json"
