@@ -125,12 +125,15 @@ contract GettersFacet is ZKChainBase, IGetters, ILegacyGetters {
         return s.priorityTree.getRoot();
     }
 
-    /// @return Current depth of the priority tree excluding its root.
+    /// @notice Returns the height of the current priority tree.
+    /// @return Number of levels below the root.
     function getPriorityTreeHeight() external view returns (uint256) {
         return DynamicIncrementalMerkle.height(s.priorityTree.tree);
     }
 
-    /// @return Request timestamp at the absolute priority index, or zero if absent.
+    /// @notice Returns the block timestamp recorded when a priority transaction was requested.
+    /// @param _index Absolute priority transaction index.
+    /// @return Unix timestamp in seconds, or zero if no timestamp was recorded.
     function getPriorityTransactionTimestamp(uint256 _index) external view returns (uint256) {
         return s.priorityOpsRequestTimestamp[_index];
     }

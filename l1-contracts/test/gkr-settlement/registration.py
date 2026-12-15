@@ -10,27 +10,28 @@ import sys
 import tempfile
 import time
 import tomllib
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
-PROFILE = Path("tools/zksync-os-genesis-gen/qualification/5757-v33.2.json")
-NEVM_CHAIN = 57
-GENESIS = Path("configs/genesis/zksync-os/syscoin-direct-5757.json")
-CONFIG = ROOT / "l1-contracts/test/anvil-interop/config"
+# SYSCOIN: Isolated Python excludes the script directory from its import path.
+_spec = spec_from_file_location("registration_config", Path(__file__).resolve().with_name("registration_config.py"))
+assert _spec is not None and _spec.loader is not None
+config = module_from_spec(_spec)
+_spec.loader.exec_module(config)
 
 
 def stage(root, genesis):
     # Preserve the source paths used in compiler metadata without bringing over deployment state.
     for path in ("lib", "system-contracts/contracts", "l2-contracts/contracts", "da-contracts/contracts",
                  "da-contracts/lib", "l1-contracts/lib", "l1-contracts/contracts", "l1-contracts/deploy-scripts"):
-        shutil.copytree(ROOT / path, root / path, symlinks=True,
+        shutil.copytree(config.ROOT / path, root / path, symlinks=True,
                         ignore=shutil.ignore_patterns(".git", "node_modules"))
-    for path in (PROFILE, "da-contracts/foundry.toml", "l1-contracts/foundry.toml", "l1-contracts/remappings.txt",
+    for path in (config.PROFILE, "da-contracts/foundry.toml", "l1-contracts/foundry.toml", "l1-contracts/remappings.txt",
                  "l1-contracts/scripts/blake2s256.js"):
         (root / path).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / path, root / path)
-    (root / GENESIS).parent.mkdir(parents=True)
-    (root / GENESIS).write_bytes(genesis)
+        shutil.copyfile(config.ROOT / path, root / path)
+    (root / config.GENESIS).parent.mkdir(parents=True)
+    (root / config.GENESIS).write_bytes(genesis)
     for directory in ("script-config", "script-out"):
         (root / "l1-contracts" / directory).mkdir()
 
@@ -62,10 +63,10 @@ def register(l1, env, node, pins, creation):
         return tomllib.loads((l1 / "script-out" / f"output-{name}.toml").read_text())
 
     assert "anvil" in run("cast", "rpc", "web3_clientVersion").lower()
-    assert int(run("cast", "chain-id")) == pins["settlement_chain_id"] == NEVM_CHAIN
+    assert int(run("cast", "chain-id")) == pins["settlement_chain_id"] == config.NEVM_CHAIN
     assert run("cast", "block-number") == "0"
     owner, prover, executor, eth_operator = json.loads(run("cast", "rpc", "eth_accounts"))[:4]
-    run("cast", "rpc", "anvil_setBlockTimestampInterval", "5")
+    run("cast", "rpc", "anvil_setBlockTimestampInterval", str(config.ANVIL_BLOCK_SECONDS))
     adapter = send(prover, "--create", creation + pins["recursion_hash"][2:])["contractAddress"]
     runtime = run("cast", "keccak", run("cast", "code", adapter))
     assert runtime == pins["adapter_runtime_keccak256"], "wrong adapter runtime"
@@ -73,7 +74,7 @@ def register(l1, env, node, pins, creation):
     assert call(adapter, "RECURSION_HASH()(bytes32)") == pins["recursion_hash"]
 
     def deployment(name):
-        template = (CONFIG / f"{name}-deployment.toml").read_text()
+        template = (config.TEMPLATES / f"{name}-deployment.toml").read_text()
         return template.replace("testnet_verifier = true", "testnet_verifier = false")
 
     cfg = l1 / "script-config"
@@ -109,7 +110,8 @@ def register(l1, env, node, pins, creation):
     send(owner, admin, "multicall((address,uint256,bytes)[],bool)", f"[({bridge},0,{accept})]", "true")
 
     edge = str(pins["edge_chain_id"])
-    chain = (CONFIG / "chain-10.toml").read_text().replace("chain_chain_id = 10", f"chain_chain_id = {edge}")
+    chain = (config.TEMPLATES / f"chain-{config.TEMPLATE_CHAIN}.toml").read_text()
+    chain = chain.replace(f"chain_chain_id = {config.TEMPLATE_CHAIN}", f"chain_chain_id = {edge}")
     chain = chain.replace("bridgehub_create_new_chain_salt = 10000000", f"bridgehub_create_new_chain_salt = {edge}000")
     # The shared fixture aliases the ETH operator to the committer, hiding misassigned roles.
     chain = re.sub(r'(?m)^validator_sender_operator_eth = ".*"$', f'validator_sender_operator_eth = "{eth_operator}"', chain)
@@ -196,8 +198,8 @@ def register(l1, env, node, pins, creation):
 def main():
     if not __debug__ or len(sys.argv) != 3:
         sys.exit("Usage: python3 registration.py GENESIS_JSON ADAPTER_JSON (assertions required)")
-    pins = json.loads((ROOT / PROFILE).read_bytes())
-    assert pins["edge_chain_id"] == 5757 and pins["da_commitment_scheme"] == 5
+    pins = json.loads((config.ROOT / config.PROFILE).read_bytes())
+    assert pins["edge_chain_id"] == config.EDGE_CHAIN and pins["da_commitment_scheme"] == config.DA_SCHEME
     genesis = Path(sys.argv[1]).read_bytes()
     assert hashlib.sha256(genesis).hexdigest() == pins["genesis_sha256"], "wrong 5757 genesis"
     creation = json.loads(Path(sys.argv[2]).read_bytes())["bytecode"]["object"]
@@ -207,14 +209,15 @@ def main():
         stage(root, genesis)
         # Never inherit RPC, signer or broadcast settings from the caller.
         env = dict(PATH=os.environ["PATH"], HOME=tmp, TMPDIR=tmp, RAYON_NUM_THREADS="2",
-                   NODE_PATH=os.pathsep.join(str(ROOT / d) for d in ("node_modules", "l1-contracts/node_modules")),
-                   FOUNDRY_PROFILE="syscoin-direct-5757", FOUNDRY_OFFLINE="true",
+                   NODE_PATH=os.pathsep.join(str(config.ROOT / d) for d in ("node_modules", "l1-contracts/node_modules")),
+                   FOUNDRY_PROFILE=config.FOUNDRY_PROFILE, FOUNDRY_OFFLINE="true",
                    FOUNDRY_SOLC=os.environ.get("ERA_SOLC") or shutil.which("solc") or "0.8.28")
         for folder, profile in ((root / "da-contracts", "default"), (l1, env["FOUNDRY_PROFILE"])):
             subprocess.run(["forge", "build", "--offline", "--quiet", "contracts"], cwd=folder,
                            env={**env, "FOUNDRY_PROFILE": profile}, check=True, timeout=180)
         anvil = ["anvil", "--host", "127.0.0.1", "--port", "0", "--threads", "1", "--no-cors",
-                 "--chain-id", str(NEVM_CHAIN), "--timestamp", "1733000000", "--gas-limit", "250000000",
+                 "--chain-id", str(config.NEVM_CHAIN), "--timestamp", str(config.ANVIL_TIMESTAMP),
+                 "--gas-limit", str(config.ANVIL_GAS_LIMIT),
                  "--hardfork", "prague"]
         with subprocess.Popen(anvil, cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT) as node:
             try:
