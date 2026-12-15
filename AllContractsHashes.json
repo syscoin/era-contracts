@@ -901,12 +901,12 @@
   },
   {
     "contractName": "l1-contracts/CommitterFacet",
-    "zkBytecodeHash": "0x010004d5d078adfe2cda5e5d29b201d8a59357f59d98e580d50655544ad5bbf7",
+    "zkBytecodeHash": "0x010004d5f3322decd102ae0e8df81a71b4c22bb389ebd4baf4dc10eb36ba5c36",
     "zkBytecodePath": "/l1-contracts/zkout/Committer.sol/CommitterFacet.json",
-    "evmBytecodeHash": "0x9b0ab0c3d20774f49c0e267d96d8617a522a2943a32aa994746cb5b7504b9520",
+    "evmBytecodeHash": "0x625d1befe16a51d56619d0fea77e781d538dba0fc0d190dc3a0e3b1905dd49fc",
     "evmBytecodePath": "/l1-contracts/out/Committer.sol/CommitterFacet.json",
-    "evmDeployedBytecodeHash": "0x1cc8fa60d724cf8beab607c7d59494be9caec12c1de089187b7e85c1a200c34c",
-    "evmDeployedBytecodeBlakeHash": "0x18ad89b555a804e0f077586d729f223c21f45c12b79a3c261cb9bfc4261b7040",
+    "evmDeployedBytecodeHash": "0x5b902549096533c3c5e9ed060657ac063568c1c2f5f969b12cc27333b252e829",
+    "evmDeployedBytecodeBlakeHash": "0x12bad4c3439ecacbae123df2d05ff3b4d8394b5213f53eb656db994628db1fa0",
     "evmDeployedBytecodeLength": 14536
   },
   {
@@ -961,12 +961,12 @@
   },
   {
     "contractName": "l1-contracts/DefaultUpgradeZKsyncOS",
-    "zkBytecodeHash": "0x010004fffa55331ba0c71b529f0a09089169534cb33753611c2e0c26fc89e260",
+    "zkBytecodeHash": "0x010004fff41efa12dd98b7cc2c1cc9760a411271de547a2701e9e6cdf27596fe",
     "zkBytecodePath": "/l1-contracts/zkout/DefaultUpgradeZKsyncOS.sol/DefaultUpgradeZKsyncOS.json",
-    "evmBytecodeHash": "0x66d4162a5e999c14e8981d89900cb003c82d17f35a14d6cc9252eba6a52dd882",
+    "evmBytecodeHash": "0x776629252da4da44b36b551fa771effcb1a0fa852a02458dc2fb6a4f64d9f620",
     "evmBytecodePath": "/l1-contracts/out/DefaultUpgradeZKsyncOS.sol/DefaultUpgradeZKsyncOS.json",
-    "evmDeployedBytecodeHash": "0xd23efb6194ae29f7924feaa2960fbd5f654f936a733b126ef44870080291f063",
-    "evmDeployedBytecodeBlakeHash": "0xaf887955fe344ac24985b46c64ab10d0d1b4c82af25cec7105257623b28c625c",
+    "evmDeployedBytecodeHash": "0x2c4b17ccd56f0ae9c01f788e2b332eebd47fce46b01dbf1002aa79405426ed20",
+    "evmDeployedBytecodeBlakeHash": "0x81de47c7a3f2d193568a133442a006c8ad5989e38dc49fa3f8f9525bcacd8ba4",
     "evmDeployedBytecodeLength": 12596
   },
   {
@@ -1131,12 +1131,12 @@
   },
   {
     "contractName": "l1-contracts/EraTestnetVerifier",
-    "zkBytecodeHash": "0x010000c786d3f04cfc3c4640c50ab02849f35a7f3bef7d3815f761bc2f8ff105",
+    "zkBytecodeHash": "0x010000c7c338195548637c270d412496e13582cd34878c0de5d9c3ceab41d9f3",
     "zkBytecodePath": "/l1-contracts/zkout/EraTestnetVerifier.sol/EraTestnetVerifier.json",
-    "evmBytecodeHash": "0xf390991784855d081cb904b1dffb33f78976640001119ed5a41f338c7f2a5728",
+    "evmBytecodeHash": "0xcd913838569f9decb860862ba9aca78fe4a12c3767c08262d4df72fca7581c8c",
     "evmBytecodePath": "/l1-contracts/out/EraTestnetVerifier.sol/EraTestnetVerifier.json",
-    "evmDeployedBytecodeHash": "0xf8d9627db3ef035ed2701b1f51bd07f1eea4cb20d78885ca509c010aa38b8aca",
-    "evmDeployedBytecodeBlakeHash": "0x8d402efb012fe0edf8c2c3bbdfbf09c4d6f9765a584552844ff02e369828c082",
+    "evmDeployedBytecodeHash": "0xbac78c2d0f5be781c7ca2c281dd6e6d9c9c367aeb927f1ad8e7094df1ed20209",
+    "evmDeployedBytecodeBlakeHash": "0xf8e8e99ca39d8f78dc63a7a7d8e6675082510651825a8f1e3140206f7006ec15",
     "evmDeployedBytecodeLength": 1362
   },
   {
@@ -1241,22 +1241,22 @@
   },
   {
     "contractName": "l1-contracts/GatewayCTMDeployerVerifiers",
-    "zkBytecodeHash": "0x0100008534f86a03db2d00f398b6dba1c0ec5f2c546118cf5a7e6227d3c53949",
+    "zkBytecodeHash": "0x01000085fcded3de8a42dbb625fb2d09280b32b711795254b3768c8ab490ae93",
     "zkBytecodePath": "/l1-contracts/zkout/GatewayCTMDeployerVerifiers.sol/GatewayCTMDeployerVerifiers.json",
-    "evmBytecodeHash": "0x4c5c8f513ae00781a90cfb4ea82e2d4805aafd3a8910843ec8703865ba21d2e2",
+    "evmBytecodeHash": "0xd9f67bce16b9e4dcd858894e8fcec5fc69a85685e4c4f5b7d408e5a3e9bdc3e2",
     "evmBytecodePath": "/l1-contracts/out/GatewayCTMDeployerVerifiers.sol/GatewayCTMDeployerVerifiers.json",
-    "evmDeployedBytecodeHash": "0x9b537348ce40eafe7c25c6cfac8867567918d4c3c2a3fe7dbbaf861debf323a1",
-    "evmDeployedBytecodeBlakeHash": "0x08a3730aa0e021e5ddc70863d8871c06bac530d2c6ad775906bbb57bb1f8a38e",
+    "evmDeployedBytecodeHash": "0x32ee63c3f2f53aa17759bbb34d86ac5503d8a3fa2e85e2bb04b0f10310d22019",
+    "evmDeployedBytecodeBlakeHash": "0x68279c35454c46e74e52100df3b2ee932ef4aea168255142fc783c75392f95d1",
     "evmDeployedBytecodeLength": 256
   },
   {
     "contractName": "l1-contracts/GatewayCTMDeployerVerifiersZKsyncOS",
-    "zkBytecodeHash": "0x010000751448af1a41b7d513522e84f1d97ecab4a3be9e8cc52aa92cc26af42c",
+    "zkBytecodeHash": "0x01000075d58f1a2d34a1ada348d4a4ab689a8d2162f5b9634ef62465975a804b",
     "zkBytecodePath": "/l1-contracts/zkout/GatewayCTMDeployerVerifiersZKsyncOS.sol/GatewayCTMDeployerVerifiersZKsyncOS.json",
-    "evmBytecodeHash": "0xabdbb25362121c32c20de0ba529008b0f9e0e2526d9d4747578c5ca8e54cc1d8",
+    "evmBytecodeHash": "0xc30a5466737c3850461f20f653a4698772800e11902ef7e475f917bdb7d3ec94",
     "evmBytecodePath": "/l1-contracts/out/GatewayCTMDeployerVerifiersZKsyncOS.sol/GatewayCTMDeployerVerifiersZKsyncOS.json",
-    "evmDeployedBytecodeHash": "0xd620c49469845aeea2245b81f7e45831057ec2262e5ab14eedf81060c2507281",
-    "evmDeployedBytecodeBlakeHash": "0xe8967c5781056181e62363522ebbc18468ea060fac5bf42646c899c2126a6204",
+    "evmDeployedBytecodeHash": "0xb230e3fdcb56c89dc0272c71f8d1cd9e86128b38883b0a21c9e1b5c3ae228926",
+    "evmDeployedBytecodeBlakeHash": "0x20393c6bce9ff430b50cb409f777a585e0285fa49c8ce101619ff171a1051b67",
     "evmDeployedBytecodeLength": 256
   },
   {
@@ -1371,12 +1371,12 @@
   },
   {
     "contractName": "l1-contracts/L1GenesisUpgrade",
-    "zkBytecodeHash": "0x0100068f5ad4348d6815dfb1948979b830fabffe9ef575ae5758d853bbb8b4c7",
+    "zkBytecodeHash": "0x0100068f76b98a525bd26b259621ba5a54e701bff53150e313e0cdcffb1b4d8f",
     "zkBytecodePath": "/l1-contracts/zkout/L1GenesisUpgrade.sol/L1GenesisUpgrade.json",
-    "evmBytecodeHash": "0xcb6884ad5d9a90802972556fc0ec61f19cb9cdface0a5fe7f32bb78eeb50597d",
+    "evmBytecodeHash": "0xcfa8164a699dbf121951640f6928b28a7cea2c5e89d9b7598d5781758f664507",
     "evmBytecodePath": "/l1-contracts/out/L1GenesisUpgrade.sol/L1GenesisUpgrade.json",
-    "evmDeployedBytecodeHash": "0xe903ae1d100de0cf1ec86e6f9bea21c582adaa257cee0dbbefb665931c1456e8",
-    "evmDeployedBytecodeBlakeHash": "0xa98e82c79b17cd63f111bb6b43246edb8bd3bef314972867cf0e30dee1aa334a",
+    "evmDeployedBytecodeHash": "0xc495c0db7507b9ed94d551bbbb4b9b44f2228d11b7391c970585418a02a35ffe",
+    "evmDeployedBytecodeBlakeHash": "0x7720ffea0e70d6311ff2242e2bd2c5a9b7ee2327598938c9a6f4fd5f0beafa4c",
     "evmDeployedBytecodeLength": 17068
   },
   {
@@ -1421,12 +1421,12 @@
   },
   {
     "contractName": "l1-contracts/L1NativeTokenVault",
-    "zkBytecodeHash": "0x01000a35329d747083cc5003b7e3cfb01f0a0fa3b16512a1af41f44a15d4111e",
+    "zkBytecodeHash": "0x01000a356feff27afc15828411d6f08b8dbf97d50dc51d64ac4b2f600cc71135",
     "zkBytecodePath": "/l1-contracts/zkout/L1NativeTokenVault.sol/L1NativeTokenVault.json",
-    "evmBytecodeHash": "0xd4b03bfe88f9f16f53c5032484026139a2c661d9335a0d07799ebe447d504be9",
+    "evmBytecodeHash": "0x55c949fc7e6e7f21112fb9f4fa54589a17cb07dea5ba3f092fd6277303f94cfb",
     "evmBytecodePath": "/l1-contracts/out/L1NativeTokenVault.sol/L1NativeTokenVault.json",
-    "evmDeployedBytecodeHash": "0x197e79e978fb05c52115ef9d062dceb7e3d3104572d3de4f2407e6597224d516",
-    "evmDeployedBytecodeBlakeHash": "0xd64b2f27e0afff56746d69a054192a92a8e5ecfe302ca86032502e3a5a3c3c0b",
+    "evmDeployedBytecodeHash": "0x9d961e92cdd07487ec144fac76b5f74544713e7749316119eb0992bff71b0cce",
+    "evmDeployedBytecodeBlakeHash": "0xd922e37311e2b794cdac271d722bac167542fe95b236fe4429382d77d3d5d1c2",
     "evmDeployedBytecodeLength": 21174
   },
   {
@@ -1631,12 +1631,12 @@
   },
   {
     "contractName": "l1-contracts/L2UpgradeTxLib",
-    "zkBytecodeHash": "0x010000072cafa9798110d564355b274b8b6e4f61eba9160af0f320acc52cfda6",
+    "zkBytecodeHash": "0x010000079969a88cb81c878707677c4d47415867e7daf72164a44553fc942ad1",
     "zkBytecodePath": "/l1-contracts/zkout/L2UpgradeTxLib.sol/L2UpgradeTxLib.json",
-    "evmBytecodeHash": "0x0b1cd33820d59dfa19cbdb7ebf31df7a30ccdea5d57d8d014cee15074b2220a1",
+    "evmBytecodeHash": "0x08db449111eef26c42002d63dba1a9f434014aa2403b4631d8eb6be25096e208",
     "evmBytecodePath": "/l1-contracts/out/L2UpgradeTxLib.sol/L2UpgradeTxLib.json",
-    "evmDeployedBytecodeHash": "0x58b960ee7489d66d45f6f1a8af9460510c32b04b892ea5f8cf73a69fd677e723",
-    "evmDeployedBytecodeBlakeHash": "0x42cb04f8ed5f4d65efa620c381ab41cb03b3709612ae29aeb9154be3db789a76",
+    "evmDeployedBytecodeHash": "0xd50748baa35846e4174961f72864552127371429acbd24622ab728cb7b7b3e40",
+    "evmDeployedBytecodeBlakeHash": "0x1faa34fbc452388744191b719b29590dc138594e1e1fa57b8b1c6c3e274a2e43",
     "evmDeployedBytecodeLength": 85
   },
   {
@@ -2201,12 +2201,12 @@
   },
   {
     "contractName": "l1-contracts/V32UpgradeZKsyncOS",
-    "zkBytecodeHash": "0x0100056111f8c56d6f44588e26767c687d10ac2c6dc7a72ef330dd3e5923f384",
+    "zkBytecodeHash": "0x01000561b95aba0ad7d7692de1683b7e774c9cd453eae75bc7db4b0625771067",
     "zkBytecodePath": "/l1-contracts/zkout/V32UpgradeZKsyncOS.sol/V32UpgradeZKsyncOS.json",
-    "evmBytecodeHash": "0xed4da69f94770fcc5353489e923e430856704c27ebcb20ce360032120ca7dfd3",
+    "evmBytecodeHash": "0x3d872b38d0fa68dd39e5c392ab2b2078e561f27ad11c3960163bd4d7c2cb24f0",
     "evmBytecodePath": "/l1-contracts/out/V32UpgradeZKsyncOS.sol/V32UpgradeZKsyncOS.json",
-    "evmDeployedBytecodeHash": "0xce0e18503a6bcddae596b43c9cbe5becbfa77b7c6e7f5219bbab82eaed06ed22",
-    "evmDeployedBytecodeBlakeHash": "0x1e3a20342f38250ef9c649ba6cd55282b688b1d44a79b1c9dcf6aec75e29b8b1",
+    "evmDeployedBytecodeHash": "0xa2fec24fd774c3a82db00c6631053e66189dbe2657cd2d232f0d86f0a63b06c4",
+    "evmDeployedBytecodeBlakeHash": "0x1f8d9ac83abdd640bc55ea31a3271d80ca3a93d3b5ea8bd60c9680c69024ebfe",
     "evmDeployedBytecodeLength": 13343
   },
   {
@@ -2281,12 +2281,12 @@
   },
   {
     "contractName": "l1-contracts/ZKsyncOSTestnetVerifier",
-    "zkBytecodeHash": "0x010001279d81b01f23a29c77fd422b92b92b83f4d2c52a836d85f227d881e312",
+    "zkBytecodeHash": "0x010001271aca3684e482abda0572b112bd47ef2fcab042d1185c0609c49f390f",
     "zkBytecodePath": "/l1-contracts/zkout/ZKsyncOSTestnetVerifier.sol/ZKsyncOSTestnetVerifier.json",
-    "evmBytecodeHash": "0x9773cb42cb77351ce3be5599a93030f39b17d9421331c347baff4217808e6654",
+    "evmBytecodeHash": "0x8a61c0ee644d2148c5b1dfa54f7d54f7d9176cb982c2a787728e4d52e6b6f731",
     "evmBytecodePath": "/l1-contracts/out/ZKsyncOSTestnetVerifier.sol/ZKsyncOSTestnetVerifier.json",
-    "evmDeployedBytecodeHash": "0xac356410d849840ab0d49e8f2c808063e4236abe9c879d92245b589ccdf2e900",
-    "evmDeployedBytecodeBlakeHash": "0x15fe6b8886400ccfa1d1fceed01718cb7fdd04001e1facc969f6e03fad7d08ef",
+    "evmDeployedBytecodeHash": "0xc96d3c49b7af3a61b24086cf99b405e11eeb332fd4020a7470fd1f4645f0b20e",
+    "evmDeployedBytecodeBlakeHash": "0xa562adaf0e52932d037870f2b7bcdafb471872f6edd72756c154b44e4e2c8f8f",
     "evmDeployedBytecodeLength": 2722
   },
   {

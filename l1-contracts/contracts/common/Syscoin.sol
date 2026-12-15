@@ -6,6 +6,7 @@ import {TokenMetadata} from "./Messaging.sol";
 import {SYSCOIN_MAINNET_CHAIN_ID, SYSCOIN_TANENBAUM_CHAIN_ID} from "./SyscoinConfig.sol";
 
 /// @notice Shares the production commit window and test-verifier restrictions across settlement networks.
+/// @param _chainId The underlying settlement chain ID, which may differ from the chain hosting the facet.
 function isSettlementMainnet(uint256 _chainId) pure returns (bool) {
     return _chainId == MAINNET_CHAIN_ID || _chainId == SYSCOIN_MAINNET_CHAIN_ID;
 }
