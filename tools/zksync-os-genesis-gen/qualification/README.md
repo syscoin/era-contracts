@@ -69,6 +69,16 @@ from synthetic token and tank allocations. They exercise proof verification
 after seeding the committed batch hashes. A real first batch needs its own
 proof from the registered genesis and GenesisUpgrade.
 
+## Use the 5757 release bundle
+
+For tags containing the 5757 packaging script, the release workflow also publishes `zksys-5757.tar.gz`.
+It contains `5757-v33.2.json` and the isolated `adapter.json`. The general L1 archive uses
+different compiler remappings and cannot supply the pinned adapter. To reproduce the bundle
+from the reviewed tag, run `tools/zksync-os-genesis-gen/qualification/package.sh zksys-5757.tar.gz`
+from the repository root. The script checks the full profile and the adapter creation code
+against `config.go`. After extracting a release bundle, use that directory as `ARTIFACTS`
+and skip the isolated compilation below. Keep the deployment and runtime checks.
+
 ## Rehearse an adapter deployment
 
 The [settlement protocol](../../../protocol-docs/zksys-settlement.md) uses one

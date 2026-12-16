@@ -16,22 +16,14 @@ jobs:
   build-contracts:
     runs-on: ubuntu-latest
 
-    steps:
-      - name: Resolve tag
-        id: vars
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "TAG=${{ inputs.tag }}" >> $GITHUB_OUTPUT
-          else
-            # For push/create on a tag, github.ref looks like 'refs/tags/<tag>'
-            echo "TAG=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
-          fi
-          echo "Resolved TAG=${{ steps.vars.outputs.TAG }}"
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
 
+    steps:
       - name: Checkout the repository
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.vars.outputs.TAG }}
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           submodules: recursive
 
       - name: Install foundry-zksync
@@ -64,6 +56,14 @@ jobs:
           yarn install
           yarn build:foundry
 
+      # SYSCOIN: Older tags predate the standalone 5757 packager.
+      - name: Package the isolated 5757 adapter and qualification profile
+        id: direct
+        if: hashFiles('tools/zksync-os-genesis-gen/qualification/package.sh') != ''
+        run: |
+          tools/zksync-os-genesis-gen/qualification/package.sh zksys-5757.tar.gz
+          echo "asset=zksys-5757.tar.gz" >> "$GITHUB_OUTPUT"
+
       - name: Prepare artifacts
         run: |
           tar -czvf l1-contracts.tar.gz ./l1-contracts
@@ -73,9 +73,10 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.vars.outputs.TAG }}
+          tag_name: ${{ env.RELEASE_TAG }}
           fail_on_unmatched_files: true
           files: |
             l1-contracts.tar.gz
             l2-contracts.tar.gz
             system-contracts.tar.gz
+            ${{ steps.direct.outputs.asset }}
