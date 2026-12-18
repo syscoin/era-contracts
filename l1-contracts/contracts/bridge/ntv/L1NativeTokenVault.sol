@@ -20,7 +20,8 @@ import {IWETH9} from "../interfaces/IWETH9.sol";
 import {ETH_TOKEN_ADDRESS, MAX_TOKEN_BALANCE} from "../../common/Config.sol";
 import {L2_NATIVE_TOKEN_VAULT_ADDR} from "../../common/l2-helpers/L2ContractAddresses.sol";
 import {DataEncoding} from "../../common/libraries/DataEncoding.sol";
-import {TxStatus} from "../../common/Messaging.sol";
+import {nativeTokenMetadata} from "../../common/Syscoin.sol";
+import {TokenMetadata, TxStatus} from "../../common/Messaging.sol";
 
 import {
     AssetIdAlreadyRegistered,
@@ -93,6 +94,23 @@ contract L1NativeTokenVault is IL1NativeTokenVault, IL1AssetHandler, NativeToken
     /// @dev Returns the base token asset ID for internal use.
     function _baseTokenAssetId() internal view override returns (bytes32) {
         return BASE_TOKEN_ASSET_ID;
+    }
+
+    function _getERC20GettersInner(
+        address _token,
+        uint256 _originChainId
+    ) internal view override returns (bytes memory) {
+        if (_token != ETH_TOKEN_ADDRESS) {
+            return super._getERC20GettersInner(_token, _originChainId);
+        }
+        TokenMetadata memory metadata = nativeTokenMetadata(_originChainId);
+        return
+            DataEncoding.encodeTokenData(
+                _originChainId,
+                abi.encode(metadata.name),
+                abi.encode(metadata.symbol),
+                abi.encode(metadata.decimals)
+            );
     }
 
     /// @dev Returns the WETH token address for internal use.

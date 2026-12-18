@@ -49,6 +49,7 @@ import {CTMContract, DeployCTML1OrGateway} from "./DeployCTML1OrGateway.sol";
 import {AddressIntrospector} from "../utils/AddressIntrospector.sol";
 import {FixedForceDeploymentsData} from "contracts/state-transition/l2-deps/IL2GenesisUpgrade.sol";
 
+import {SyscoinDirect5757} from "./SyscoinDirect5757.sol";
 import {IDeployCTM} from "contracts/script-interfaces/IDeployCTM.sol";
 import {BytecodeUtils} from "../utils/bytecode/BytecodeUtils.s.sol";
 import {ZKSyncOSBytecodeInfo} from "contracts/common/libraries/ZKSyncOSBytecodeInfo.sol";
@@ -220,6 +221,10 @@ contract DeployCTMScript is Script, DeployCTMUtils, IDeployCTM {
     }
 
     function deployVerifiers() internal {
+        if (syscoin5757Adapter != address(0)) {
+            ctmAddresses.stateTransition.verifiers.verifier = syscoin5757Adapter;
+            return;
+        }
         (, string memory plonkName) = DeployCTML1OrGateway.resolve(config.isZKsyncOS, CTMContract.VerifierPlonk);
         (, string memory verifierName) = DeployCTML1OrGateway.resolveMainVerifier(
             config.isZKsyncOS,
@@ -259,6 +264,19 @@ contract DeployCTMScript is Script, DeployCTMUtils, IDeployCTM {
             false
         );
         updateRollupDAManager();
+
+        if (syscoin5757Adapter != address(0)) {
+            address validator = deployViaCreate2(getCreationCode("SyscoinL1DAValidatorZKsyncOS", false));
+            SyscoinDirect5757.checkDA(validator);
+            ctmAddresses.daAddresses.l1BlobsDAValidatorZKsyncOS = validator;
+            vm.broadcast(getDeployerAddress());
+            IRollupDAManager(ctmAddresses.daAddresses.daContracts.rollupDAManager).updateDAPair(
+                validator,
+                L2DACommitmentScheme.SYSCOIN_PODA,
+                true
+            );
+            return;
+        }
 
         // This contract is located in the `da-contracts` folder, we output it the same way for consistency/ease of use.
         ctmAddresses.daAddresses.daContracts.rollupSLDAValidator = deploySimpleContract("RollupL1DAValidator", false);
@@ -515,6 +533,9 @@ contract DeployCTMScript is Script, DeployCTMUtils, IDeployCTM {
         // The batch is the `contracts` list plus the SystemContractProxy appended above.
         uint256 totalBytecodes = contracts.length + 1;
         require(result.length == totalBytecodes * 32, "Unexpected batch blake2s result length");
+        if (syscoin5757Adapter != address(0)) {
+            SyscoinDirect5757.checkBytecodes(result);
+        }
         for (uint256 i = 0; i < contracts.length; i++) {
             bytes32 hash;
             assembly {

@@ -2,11 +2,11 @@
 
 pragma solidity 0.8.28;
 
+import {isSettlementMainnet} from "../../../common/Syscoin.sol";
 import {ZKChainBase} from "./ZKChainBase.sol";
 import {
     COMMIT_TIMESTAMP_APPROXIMATION_DELTA,
     L2_TO_L1_LOG_SERIALIZE_SIZE,
-    MAINNET_CHAIN_ID,
     MAINNET_COMMIT_TIMESTAMP_NOT_OLDER,
     MAX_L2_TO_L1_LOGS_COMMITMENT_BYTES,
     PACKED_L2_BLOCK_TIMESTAMP_MASK,
@@ -108,7 +108,7 @@ contract CommitterFacet is ZKChainBase, ICommitter {
         // Allow testnet operators to submit batches with older timestamps
         // compared to mainnet. This quality-of-life improvement is intended for
         // testnets, where outages may be resolved slower.
-        if (L1_CHAIN_ID == MAINNET_CHAIN_ID) {
+        if (isSettlementMainnet(_l1ChainId)) {
             COMMIT_TIMESTAMP_NOT_OLDER = MAINNET_COMMIT_TIMESTAMP_NOT_OLDER;
         } else {
             COMMIT_TIMESTAMP_NOT_OLDER = TESTNET_COMMIT_TIMESTAMP_NOT_OLDER;

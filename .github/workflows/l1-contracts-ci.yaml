@@ -22,12 +22,16 @@ jobs:
   test-foundry:
     needs: [build]
     runs-on: ubuntu-latest
+    # SYSCOIN: The local registration fixture does not need PR write access.
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout the repository
         uses: actions/checkout@v4
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Use Node.js
         uses: actions/setup-node@v6
@@ -51,6 +55,39 @@ jobs:
       - name: Run DA tests
         working-directory: ./da-contracts
         run: yarn test:foundry
+
+      # SYSCOIN: Run last so stock Foundry and the 5757 remappings cannot change the upstream tests.
+      - name: Install Foundry for direct registration
+        uses: foundry-rs/foundry-toolchain@v1
+        with:
+          version: v1.5.1
+
+      - name: Install the genesis generator toolchain
+        working-directory: tools/zksync-os-genesis-gen
+        run: rustup toolchain install --profile minimal
+
+      - name: Cache genesis generator dependencies
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools/zksync-os-genesis-gen
+
+      - name: Register zkSYS 5757 on private Anvil
+        shell: bash
+        run: |
+          set -eu
+          tmp=$(mktemp -d "$RUNNER_TEMP/registration.XXXXXXXX")
+          unset FOUNDRY_REMAPPINGS FOUNDRY_AUTO_DETECT_REMAPPINGS
+          (cd l1-contracts && FOUNDRY_PROFILE=syscoin-direct-5757 forge build --force contracts deploy-scripts/ctm/{DeployCTM,RegisterZKChain}.s.sol)
+          (cd tools/zksync-os-genesis-gen && cargo run --locked --release -- --syscoin-direct-5757 --output-file "$tmp/genesis.json")
+
+          # The offline fixture gives Forge an empty HOME, so pass the compiler it just installed.
+          export ERA_SOLC="$HOME/.svm/0.8.28/solc-0.8.28"
+          if [[ ! -x "$ERA_SOLC" ]]; then
+            ERA_SOLC="${XDG_DATA_HOME:-$HOME/.local/share}/svm/0.8.28/solc-0.8.28"
+          fi
+          test -x "$ERA_SOLC"
+          FOUNDRY_OFFLINE=true GKR_ARTIFACT_DIR="$tmp/adapter" l1-contracts/test/gkr-settlement/verify.sh
+          python3 -I l1-contracts/test/gkr-settlement/registration.py "$tmp/genesis.json" "$tmp/adapter/adapter.json"
 
       # TODO: restore once we can get back to latest foundry
       # - name: Check gas snapshots

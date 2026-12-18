@@ -3,7 +3,8 @@
 ARG FOUNDRY_ARCH=linux_amd64
 ARG FOUNDRY_ZKSYNC_TAG=nightly-807f47ace7cdd90eed7190dc4481952cfaa25938
 ARG FOUNDRY_VANILLA_VERSION=v1.5.1
-ARG NODE_MAJOR=20
+ARG NODE_MAJOR=22
+ARG NODE_MIN_VERSION=22.24.0
 ARG RUST_TARGET=x86_64-unknown-linux-gnu
 ARG RUST_TOOLCHAIN=nightly-2025-09-19
 ARG YARN_VERSION=1.22.19
@@ -123,6 +124,16 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
 # of the build stage drops to max(rust, forge) instead of rust + forge.
 FROM ${BUILD_BASE_IMAGE} AS forge-builder
 
+ARG NODE_MAJOR
+ARG NODE_MIN_VERSION
+
+# The cached base image may predate this Dockerfile change.
+RUN curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - \
+ && apt-get update && apt-get install -y --no-install-recommends nodejs \
+ && test "$(node -p 'process.versions.node.split(".")[0]')" = "${NODE_MAJOR}" \
+ && dpkg --compare-versions "$(node -p 'process.versions.node')" ge "${NODE_MIN_VERSION}" \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /contracts
 
 # === Install JS dependencies before copying source ===
@@ -189,6 +200,7 @@ RUN if [ -f /zk-governance/foundry.toml ]; then \
 FROM debian:bookworm-slim
 
 ARG NODE_MAJOR
+ARG NODE_MIN_VERSION
 ARG YARN_VERSION
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -202,6 +214,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       ca-certificates bash openssl jq curl gnupg && \
     curl -fsSL https://deb.nodesource.com/setup_${NODE_MAJOR}.x | bash - && \
     apt-get update && apt-get install -y --no-install-recommends nodejs && \
+    test "$(node -p 'process.versions.node.split(".")[0]')" = "${NODE_MAJOR}" && \
+    dpkg --compare-versions "$(node -p 'process.versions.node')" ge "${NODE_MIN_VERSION}" && \
     npm i -g yarn@${YARN_VERSION} && \
     npm cache clean --force && \
     rm -rf /var/lib/apt/lists/*

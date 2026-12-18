@@ -97,7 +97,7 @@ describe("ContractDeployer tests", function () {
       expect((await contractDeployer.getAccountInfo(contractDeployerSystemCall.address)).supportedAAVersion).to.be.eq(
         AA_VERSION_NONE
       );
-      await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_1);
+      await (await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_1)).wait();
       expect((await contractDeployer.getAccountInfo(contractDeployerSystemCall.address)).supportedAAVersion).to.be.eq(
         AA_VERSION_1
       );
@@ -107,7 +107,7 @@ describe("ContractDeployer tests", function () {
       expect((await contractDeployer.getAccountInfo(contractDeployerSystemCall.address)).supportedAAVersion).to.be.eq(
         AA_VERSION_1
       );
-      await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_NONE);
+      await (await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_NONE)).wait();
       expect((await contractDeployer.getAccountInfo(contractDeployerSystemCall.address)).supportedAAVersion).to.be.eq(
         AA_VERSION_NONE
       );
@@ -142,9 +142,9 @@ describe("ContractDeployer tests", function () {
 
   describe("extendedAccountVersion", function () {
     it("account abstraction contract", async () => {
-      await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_1);
+      await (await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_1)).wait();
       expect(await contractDeployer.extendedAccountVersion(contractDeployerSystemCall.address)).to.be.eq(AA_VERSION_1);
-      await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_NONE);
+      await (await contractDeployerSystemCall.updateAccountVersion(AA_VERSION_NONE)).wait();
     });
 
     it("EOA", async () => {

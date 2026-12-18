@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 
 import {IL1Bridgehub} from "../core/bridgehub/IL1Bridgehub.sol";
 import {ETH_TOKEN_ADDRESS} from "../common/Config.sol";
+import {nativeTokenMetadata} from "../common/Syscoin.sol";
 import {ZKChainSpecificForceDeploymentsData} from "../state-transition/l2-deps/IL2GenesisUpgrade.sol";
 
 import {ZKChainStorage} from "../state-transition/chain-deps/ZKChainStorage.sol";
@@ -41,10 +42,18 @@ abstract contract L1FixedForceDeploymentsHelper {
             l2WBaseToken = L2WrappedBaseTokenStore(_wrappedBaseTokenStore).l2WBaseTokenAddress(s.chainId);
         }
 
+        INativeTokenVaultBase nativeTokenVault = IL1AssetRouter(sharedBridge).nativeTokenVault();
+        bytes32 baseTokenAssetId = s.baseTokenAssetId;
+        TokenBridgingData memory baseTokenBridgingData = TokenBridgingData({
+            assetId: baseTokenAssetId,
+            originChainId: nativeTokenVault.originChainId(baseTokenAssetId),
+            originToken: nativeTokenVault.originToken(baseTokenAssetId)
+        });
+
         // It is required for a base token to implement the following methods
         TokenMetadata memory tokenData;
         if (_baseTokenAddress == ETH_TOKEN_ADDRESS) {
-            tokenData = TokenMetadata({name: string("Ether"), symbol: string("ETH"), decimals: 18});
+            tokenData = nativeTokenMetadata(baseTokenBridgingData.originChainId);
         } else {
             (string memory stringResult, bool success) = _safeCallTokenMetadataString(
                 _baseTokenAddress,
@@ -78,14 +87,6 @@ abstract contract L1FixedForceDeploymentsHelper {
                 tokenData.decimals = 18;
             }
         }
-
-        INativeTokenVaultBase nativeTokenVault = IL1AssetRouter(sharedBridge).nativeTokenVault();
-        bytes32 baseTokenAssetId = s.baseTokenAssetId;
-        TokenBridgingData memory baseTokenBridgingData = TokenBridgingData({
-            assetId: baseTokenAssetId,
-            originChainId: nativeTokenVault.originChainId(baseTokenAssetId),
-            originToken: nativeTokenVault.originToken(baseTokenAssetId)
-        });
 
         ZKChainSpecificForceDeploymentsData
             memory additionalForceDeploymentsData = ZKChainSpecificForceDeploymentsData({

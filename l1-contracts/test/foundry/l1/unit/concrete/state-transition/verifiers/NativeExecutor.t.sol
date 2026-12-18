@@ -16,6 +16,9 @@ import {
     PREV_100,
     NEXT_100,
     OUTPUT_100,
+    NEXT_ZERO_TIP,
+    OUTPUT_ZERO_TIP,
+    RECEIPT_ZERO_TIP,
     PREV_1000,
     NEXT_1000,
     OUTPUT_1000,
@@ -45,9 +48,10 @@ contract NativeExecutorHarness is ExecutorFacet {
 
 contract NativeExecutorTest is Test {
     // Foundry lacks the NEVM precompile. Stub only the exact receipt of the recorded proof.
-    // Each measured guest input starts from a different state. Seed its own previously verified parent.
+    // Each case starts from its own seeded batch zero.
     function testOnlyAdvanceCommittedBatchWithReceipt() public {
         _prove(RECURSION, PREV_100, NEXT_100, OUTPUT_100, RECEIPT_100);
+        _prove(RECURSION, PREV_100, NEXT_ZERO_TIP, OUTPUT_ZERO_TIP, RECEIPT_ZERO_TIP);
         _prove(LAB_RECURSION, PREV_1000, NEXT_1000, OUTPUT_1000, RECEIPT_1000);
     }
 
