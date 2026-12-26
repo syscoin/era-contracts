@@ -37,6 +37,26 @@ jobs:
       - name: Build artifacts
         run: yarn l1 build:foundry
 
+      - name: Check the 5757 release bundle
+        run: |
+          qual=tools/zksync-os-genesis-gen/qualification
+          "$qual/package.sh" "$RUNNER_TEMP/zksys-5757.tar.gz"
+          tar -xzf "$RUNNER_TEMP/zksys-5757.tar.gz" -C "$RUNNER_TEMP"
+          check=(go run "$qual/config.go" "$qual/check-release.go")
+          "${check[@]}" "$RUNNER_TEMP/5757-v33.2.json" "$RUNNER_TEMP/adapter.json"
+          if "${check[@]}" "$RUNNER_TEMP/5757-v33.2.json" l1-contracts/out/ZKsyncOSGkrVerifier.sol/ZKsyncOSGkrVerifier.json 2>"$RUNNER_TEMP/ordinary.log"; then
+            echo "Unexpectedly accepted the ordinary L1 artifact"
+            exit 1
+          fi
+          grep -F 'unexpected adapter creation code' "$RUNNER_TEMP/ordinary.log"
+          # Even whitespace changes the profile digest used by the publisher and worker.
+          echo >> "$RUNNER_TEMP/5757-v33.2.json"
+          if "${check[@]}" "$RUNNER_TEMP/5757-v33.2.json" "$RUNNER_TEMP/adapter.json" 2>"$RUNNER_TEMP/profile.log"; then
+            echo "Unexpectedly accepted a changed profile"
+            exit 1
+          fi
+          grep -F 'profile differs from planner release' "$RUNNER_TEMP/profile.log"
+
       # `deploy-scripts/` is outside the default forge build set (`src`/`test`),
       # so scripts that are only invoked at runtime via `forge script` would
       # otherwise bit-rot without CI noticing. Compile them all explicitly.

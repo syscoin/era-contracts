@@ -7,6 +7,7 @@ import {SafeCast} from "@openzeppelin/contracts-v4/utils/math/SafeCast.sol";
 import {ZKChainBase} from "./ZKChainBase.sol";
 import {PubdataPricingMode} from "../ZKChainStorage.sol";
 import {VerifierParams} from "../../../state-transition/chain-interfaces/IVerifier.sol";
+import {DynamicIncrementalMerkle} from "../../../common/libraries/DynamicIncrementalMerkle.sol";
 import {Diamond} from "../../libraries/Diamond.sol";
 import {PriorityTree} from "../../../state-transition/libraries/PriorityTree.sol";
 import {IL1Bridgehub} from "../../../core/bridgehub/IL1Bridgehub.sol";
@@ -122,6 +123,19 @@ contract GettersFacet is ZKChainBase, IGetters, ILegacyGetters {
     /// @inheritdoc IGetters
     function getPriorityTreeRoot() external view returns (bytes32) {
         return s.priorityTree.getRoot();
+    }
+
+    /// @notice Returns the height of the current priority tree.
+    /// @return Number of levels below the root.
+    function getPriorityTreeHeight() external view returns (uint256) {
+        return DynamicIncrementalMerkle.height(s.priorityTree.tree);
+    }
+
+    /// @notice Returns the block timestamp recorded when a priority transaction was requested.
+    /// @param _index Absolute priority transaction index.
+    /// @return Unix timestamp in seconds, or zero if no timestamp was recorded.
+    function getPriorityTransactionTimestamp(uint256 _index) external view returns (uint256) {
+        return s.priorityOpsRequestTimestamp[_index];
     }
 
     /// @inheritdoc IGetters

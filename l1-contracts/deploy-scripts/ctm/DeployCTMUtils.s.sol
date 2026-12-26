@@ -49,6 +49,7 @@ import {ServerNotifier} from "contracts/governance/ServerNotifier.sol";
 
 import {DeployUtils} from "../utils/deploy/DeployUtils.sol";
 import {CTMContract} from "./DeployCTML1OrGateway.sol";
+import {SyscoinDirect5757} from "./SyscoinDirect5757.sol";
 import {ChainCreationParamsLib} from "./ChainCreationParamsLib.sol";
 
 import {
@@ -98,6 +99,7 @@ abstract contract DeployCTMUtils is DeployUtils {
     using stdToml for string;
 
     Config public config;
+    address internal syscoin5757Adapter;
     // Note: This variable is initialized by concrete implementations before use
     GeneratedData internal generatedData; //slither-disable-line uninitialized-state
     CTMDeployedAddresses internal ctmAddresses;
@@ -152,7 +154,14 @@ abstract contract DeployCTMUtils is DeployUtils {
         config.contracts.validatorTimelockExecutionDelay = toml.readUint(
             "$.contracts.validator_timelock_execution_delay"
         );
-        config.contracts.chainCreationParams = getChainCreationParamsConfig(Utils.genesisConfigPath(config.isZKsyncOS));
+        string memory genesis = Utils.genesisConfigPath(config.isZKsyncOS);
+        syscoin5757Adapter = address(0);
+        if (toml.keyExists("$.syscoin_5757_adapter")) {
+            require(config.isZKsyncOS && !config.testnetVerifier, "5757 requires production ZKsync OS");
+            syscoin5757Adapter = toml.readAddress("$.syscoin_5757_adapter");
+            genesis = SyscoinDirect5757.genesisPath(syscoin5757Adapter);
+        }
+        config.contracts.chainCreationParams = getChainCreationParamsConfig(genesis);
 
         if (vm.keyExistsToml(toml, "$.contracts.avail_l1_da_validator")) {
             config.contracts.availL1DAValidator = toml.readAddress("$.contracts.avail_l1_da_validator");

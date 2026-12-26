@@ -42,7 +42,7 @@ jobs:
 
           # These are long-lived bases that are merged into but are not protected today.
           case "$REF_NAME" in
-            main | draft-* | atomic-imt-* | release-*) matches_base="true" ;;
+            main | draft-* | atomic-imt-* | release-* | codex/launch-integration-20261211) matches_base="true" ;;
             *) matches_base="false" ;;
           esac
 

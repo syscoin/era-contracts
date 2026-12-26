@@ -2,6 +2,7 @@
 
 pragma solidity 0.8.28;
 
+import {isSettlementMainnet} from "../../common/Syscoin.sol";
 import {EraDualVerifier} from "./EraDualVerifier.sol";
 import {IVerifierV2} from "../chain-interfaces/IVerifierV2.sol";
 import {IVerifier} from "../chain-interfaces/IVerifier.sol";
@@ -18,7 +19,7 @@ contract EraTestnetVerifier is IVerifier, IEraDualVerifier {
     bool public constant IS_TESTNET_VERIFIER = true;
 
     constructor(IVerifierV2 _fflonkVerifier, IVerifier _plonkVerifier) {
-        assert(block.chainid != 1);
+        assert(!isSettlementMainnet(block.chainid));
 
         DUAL_VERIFIER = new EraDualVerifier(_fflonkVerifier, _plonkVerifier);
     }
